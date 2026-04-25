@@ -119,6 +119,31 @@ the user's machine state, including those updates.
 - A correctly-linked dir (rare — most dirs are real, only files inside
   are symlinks): same idea.
 
+## Known caveats
+
+Two known-but-deferred issues. Don't fix them on your own — surface
+them only if the user is touching the relevant area.
+
+1. **`omarchy/.../current/theme/*` is tracked but is really runtime
+   state.** `omarchy-theme-set` does `rm -rf current/theme/` then
+   re-populates it from the chosen theme's source dir. After a theme
+   switch, all ~21 files in `current/theme/` are regular files (not
+   symlinks) holding the new theme's content. `verify.sh --fix` absorbs
+   them into the repo cleanly (its "accept live" policy), but it
+   produces noisy commits on every theme change. The right cleanup is
+   to untrack `current/theme/` (and likely `current/theme.name`)
+   entirely and let omarchy own that dir at runtime. Not yet done.
+
+2. **`any-hyprland/` profile leaks omarchy.** Several configs under
+   `any-hyprland/home/.config/{hypr,waybar,walker,mako,...}` use
+   `source = ~/.config/omarchy/current/theme/<file>` directives, so
+   they only fully work when the omarchy profile is also applied. The
+   "any-hyprland" name promises portability the contents don't yet
+   deliver. The fix is to either move those configs to `omarchy/` or
+   refactor the `source` lines to use a non-omarchy fallback. The user
+   has acknowledged this is fine for now (they're not running plain
+   Hyprland on another machine).
+
 ## What the repo is **not**
 
 - Not a chezmoi/yadm-style templated dotfiles manager. No `{{ if … }}`
