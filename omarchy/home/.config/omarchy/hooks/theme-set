@@ -1,6 +1,8 @@
 #!/bin/bash
 # Called by omarchy-hook after a theme change. $1 = theme name.
-# Syncs surfaces that Omarchy's native template system can't reach.
+# Syncs surfaces that Omarchy's native template system can't reach:
+#   - Claude Code: match terminal light/dark mode
+#   - Wallpaper: light/dark variant from this dotfiles repo
 
 set -eu
 
@@ -19,3 +21,11 @@ if [[ -f $CLAUDE_SETTINGS ]]; then
     rm -f "$tmp"
   fi
 fi
+
+# --- Wallpaper: pick light or dark variant from this dotfiles repo
+if [[ -f $HOME/.config/omarchy/current/theme/light.mode ]]; then
+  bg="$HOME/.config/omarchy/backgrounds/wallpaper-light.jpg"
+else
+  bg="$HOME/.config/omarchy/backgrounds/wallpaper-dark.png"
+fi
+omarchy-theme-bg-set "$bg"

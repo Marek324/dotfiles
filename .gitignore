@@ -23,3 +23,7 @@ home/**/.config/nvim/doc/tags
 
 # upstream omarchy theme repo (separate clone, not user content)
 omarchy/home/.config/omarchy/themes/snow/
+
+# runtime state: the active wallpaper choice is set by the theme-set hook
+# based on light/dark mode. Wallpapers themselves (backgrounds/) are tracked.
+omarchy/home/.config/omarchy/current/background
