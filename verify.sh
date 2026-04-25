@@ -131,7 +131,7 @@ for profile in "${PROFILES[@]}"; do
         echo "    diff: $diff_lines lines (run with --fix to accept live state)"
       fi
     fi
-  done < <(find "$tree" -type f -print0)
+  done < <(find "$tree" \( -type f -o -type l \) -print0)
 done
 
 echo
