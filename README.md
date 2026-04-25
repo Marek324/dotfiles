@@ -4,6 +4,16 @@ Personal config + reproducibility manifest. One repo, three layered
 profiles: `any-linux`, `any-hyprland` (= `any-linux` + Hyprland stack),
 `omarchy` (= `any-hyprland` + omarchy distro extras).
 
+> [!WARNING]
+> **Not tested as a template.** This repo runs on the author's omarchy
+> machine and nowhere else — forking should work but has never been
+> validated on a fresh box, by anyone. Expect rough edges.
+>
+> Most user-facing configs live under
+> [`any-linux/home/.config/`](any-linux/home/.config); the
+> `any-hyprland/` and `omarchy/` profiles layer Wayland-WM and
+> distro-specific extras on top.
+
 ## Layout
 
 ```
