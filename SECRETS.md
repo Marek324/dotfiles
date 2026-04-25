@@ -14,16 +14,6 @@ machine — pull values from 1Password (or wherever you keep them).
 | `~/.pulse-cookie` | 600 | PulseAudio cookie (regenerates itself if missing) |
 | `~/.claude.json` | 600 | Claude Code session/auth state |
 
-## Loose API keys at $HOME root
-
-These should ideally move into 1Password and be referenced via
-environment variables, but currently exist as plain files:
-
-- `~/git_key`
-- `~/wandb_key`
-- `~/win_key`
-- `~/wsl_key`
-
 ## SSH / GPG
 
 - `~/.ssh/` — private keys, `known_hosts`. Restore manually; never tracked.
