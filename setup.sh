@@ -159,6 +159,49 @@ for profile in "${PROFILES[@]}"; do
   done < <(find "$tree" \( -type f -o -type l \) -print0)
 done
 
+# Bootstrap git identity. The tracked ~/.config/git/config does an
+# [include] of ~/.config/git/config.local, which is intentionally
+# untracked so this repo can be shared without hardcoding personal
+# info. If it's missing, offer to create it from prompted input.
+GIT_IDENTITY="$HOME/.config/git/config.local"
+if [[ ! -e "$GIT_IDENTITY" ]]; then
+  echo
+  if (( DRY_RUN )); then
+    echo "WOULD prompt for git identity ($GIT_IDENTITY missing)"
+  elif [[ ! -t 0 ]]; then
+    echo "warning: $GIT_IDENTITY missing; not a TTY, skipping prompt." >&2
+    echo "         create it manually — see SECRETS.md and config.local.example" >&2
+  else
+    echo "git identity ($GIT_IDENTITY) missing — set it now (Enter to skip):"
+    default_name="$(git config --global --get user.name 2>/dev/null || true)"
+    default_email="$(git config --global --get user.email 2>/dev/null || true)"
+    if [[ -n "$default_name" ]]; then
+      read -r -p "  user.name  [$default_name]: " name
+      name="${name:-$default_name}"
+    else
+      read -r -p "  user.name:  " name
+    fi
+    if [[ -n "$default_email" ]]; then
+      read -r -p "  user.email [$default_email]: " email
+      email="${email:-$default_email}"
+    else
+      read -r -p "  user.email: " email
+    fi
+    if [[ -n "$name" && -n "$email" ]]; then
+      mkdir -p -- "$(dirname -- "$GIT_IDENTITY")"
+      cat > "$GIT_IDENTITY" <<EOF
+[user]
+	name = $name
+	email = $email
+EOF
+      chmod 644 -- "$GIT_IDENTITY"
+      echo "wrote $GIT_IDENTITY"
+    else
+      echo "skipped; create $GIT_IDENTITY manually later"
+    fi
+  fi
+fi
+
 echo
 if (( DRY_RUN )); then
   echo "(dry run, nothing changed)"

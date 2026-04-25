@@ -14,6 +14,18 @@ machine — pull values from 1Password (or wherever you keep them).
 | `~/.pulse-cookie` | 600 | PulseAudio cookie (regenerates itself if missing) |
 | `~/.claude.json` | 600 | Claude Code session/auth state |
 
+## Git identity
+
+- `~/.config/git/config.local` (mode 644) — holds the `[user]` `name`
+  and `email` block. Pulled in via `[include]` from the tracked
+  `~/.config/git/config`. Not a secret per se, but kept untracked so
+  the rest of the repo is shareable without hardcoding personal info.
+  `setup.sh` prompts for these on first run when the file is missing
+  (skipped silently on subsequent runs and on non-TTY invocations);
+  see also `~/.config/git/config.local.example` for the format.
+  XCompose `<Multi_key> <space> {n,e}` snippets that produce the same
+  values live in `~/.XCompose.secrets` (see table above).
+
 ## SSH / GPG
 
 - `~/.ssh/` — private keys, `known_hosts`. Restore manually; never tracked.

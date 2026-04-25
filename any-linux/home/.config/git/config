@@ -27,9 +27,8 @@
 [rerere]
 	enabled = true           # Record and reuse conflict resolutions
 	autoupdate = true        # Apply stored conflict resolutions automatically
-[user]
-	name = Marek324
-	email = mhric24@gmail.com
+[include]
+	path = ~/.config/git/config.local   # untracked; holds [user] name/email — see SECRETS.md
 [filter "lfs"]
 	clean = git-lfs clean -- %f
 	smudge = git-lfs smudge -- %f
