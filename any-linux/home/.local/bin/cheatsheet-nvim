@@ -1,0 +1,67 @@
+#!/bin/bash
+# Neovim keybindings cheatsheet (curated; reflects /home/marek/.config/nvim/).
+# For live introspection inside nvim itself, use <leader>sk (telescope keymaps).
+
+set -euo pipefail
+
+monitor_height=$(hyprctl monitors -j | jq -r '.[] | select(.focused == true) | .height')
+menu_height=$((monitor_height * 60 / 100))
+
+cat <<'EOF' | walker --dmenu -p 'Nvim' --width 800 --height "$menu_height"
+─── Leader is <space>; localleader is <space> ─────────────
+
+─── Window navigation (cooperates with zellij) ─────────────
+Ctrl+h / Ctrl+j / Ctrl+k / Ctrl+l   → Focus split / fall through to zellij pane
+
+─── Search prefix <leader>s* (telescope) ───────────────────
+<leader>sf                          → Find files
+<leader>sg                          → Live grep
+<leader>sw                          → Grep current word
+<leader>sh                          → Search help
+<leader>sk                          → Search keymaps (this list, live)
+<leader>sd                          → Search diagnostics
+<leader>sr                          → Resume last picker
+<leader>s.                          → Recent files
+<leader>s/                          → Live grep in open files
+<leader>sn                          → Search nvim config
+<leader><leader>                    → Find buffers
+<leader>/                           → Fuzzy search in current buffer
+
+─── File explorer ──────────────────────────────────────────
+\\                                   → Toggle Neo-tree (reveal float)
+   inside Neo-tree: l / h / \\        → Open / close node / close window
+
+─── Terminal toggle <leader>t* ─────────────────────────────
+<leader>tf                          → Floating terminal
+<leader>tv                          → Vertical terminal
+<leader>tt                          → Tab terminal
+<Esc><Esc>                          → Exit terminal mode
+
+─── LSP gr* prefix ─────────────────────────────────────────
+grn                                 → Rename
+gra                                 → Code action
+grr                                 → References
+gri                                 → Implementations
+grd                                 → Definition
+grD                                 → Declaration
+grt                                 → Type definition
+gO                                  → Document symbols
+gW                                  → Workspace symbols
+
+─── Git hunks <leader>h* (gitsigns) ────────────────────────
+<leader>hs                          → Stage hunk
+<leader>hr                          → Reset hunk
+<leader>hp                          → Preview hunk
+<leader>hb                          → Blame line
+<leader>hd / <leader>hD             → Diff / diff against ~
+<leader>tb                          → Toggle blame
+]c / [c                             → Next / previous hunk
+
+─── Misc ───────────────────────────────────────────────────
+<leader>f                           → Format buffer
+<leader>q                           → Diagnostic quickfix list
+<leader>th                          → Toggle inlay hints
+<Esc>                               → Clear search highlight
+<leader>lg                          → LazyGit
+<leader>ld                          → Lazydocker
+EOF

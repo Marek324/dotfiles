@@ -1,0 +1,59 @@
+# dotfiles
+
+Personal config + reproducibility manifest. One repo, three layered
+profiles: `any-linux`, `any-hyprland` (= `any-linux` + Hyprland stack),
+`omarchy` (= `any-hyprland` + omarchy distro extras).
+
+## Layout
+
+```
+dotfiles/
+├── any-linux/      universal: shells, editors, terminals, TUI tools, fonts
+│   └── home/       mirror of $HOME — every file here is symlinked back
+├── any-hyprland/   Hyprland-stack WM configs
+│   └── home/.config/{hypr,waybar,walker,mako,swayosd,...}
+├── omarchy/        omarchy-distro-specific extras
+│   └── home/.config/omarchy/
+├── manifest/       pacman package lists + restore.sh / update-manifest.sh
+├── setup.sh        idempotent symlinker, takes a profile arg
+├── SECRETS.md      checklist of secret files to restore manually
+└── CLAUDE.md       agent instructions for this repo
+```
+
+Each profile's `home/` subtree mirrors `$HOME`: a file at
+`any-linux/home/.config/alacritty/alacritty.toml` becomes a symlink at
+`~/.config/alacritty/alacritty.toml`. Profiles are layered: the
+`hyprland` profile applies `any-linux` then `any-hyprland`; `omarchy`
+applies all three.
+
+## Bootstrap on a fresh machine
+
+```sh
+git clone git@github.com:Marek324/dotfiles.git ~/dotfiles
+~/dotfiles/setup.sh omarchy        # or hyprland, or any-linux
+~/dotfiles/manifest/restore.sh     # reinstall pacman + AUR packages
+# manually restore everything in SECRETS.md
+```
+
+`setup.sh` will also `git clone git@github.com:Marek324/.oh-my-zsh.git`
+into `~/.oh-my-zsh` if missing.
+
+## Day-to-day
+
+- Edit configs in place — `~/.zshrc`, `~/.config/alacritty/alacritty.toml`,
+  etc. Each is a symlink into this repo, so changes appear in
+  `git status` automatically.
+- After installing/removing packages, run
+  `manifest/update-manifest.sh` to refresh the package lists, then commit.
+- To re-link after adding new files to a profile's `home/` tree, just
+  re-run `setup.sh <profile>` — it's idempotent.
+- `setup.sh --dry-run <profile>` shows what would change without
+  touching the filesystem.
+
+## What's NOT in this repo
+
+- Secrets (see `SECRETS.md`).
+- `~/.oh-my-zsh/` — kept as its own fork repo; cloned by `setup.sh`.
+- `~/.config/nvim/` — inlined here as a kickstart.nvim fork; the original
+  upstream lives at `github.com/Marek324/kickstart.nvim` if needed.
+- App state, browser profiles, IDE caches — none of it is config.

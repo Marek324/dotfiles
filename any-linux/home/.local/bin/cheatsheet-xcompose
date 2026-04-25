@@ -1,0 +1,80 @@
+#!/bin/bash
+# XCompose cheatsheet: live-parses ~/.XCompose and follows the include chain.
+# Skips *.secrets files entirely (defense layer 1) and pattern-redacts any
+# secret-shaped values that slip through (defense layer 2).
+
+set -euo pipefail
+
+ROOT="${HOME}/.XCompose"
+
+# Recursively expand include directives. Args: file_path
+expand_includes() {
+    local file="$1"
+    [[ -r "$file" ]] || return 0
+
+    # If file is a *.secrets, do not parse — emit a placeholder instead.
+    if [[ "$file" == *.secrets ]]; then
+        local count display
+        count=$(grep -cE '^[[:space:]]*<' "$file" 2>/dev/null || echo 0)
+        display="$file"
+        [[ "$display" == "$HOME"/* ]] && display="~${display#$HOME}"
+        printf '<Multi_key> <…>          : [secrets file: %s hidden entries] # %s (mode 600)\n' \
+            "$count" "$display"
+        return 0
+    fi
+
+    while IFS= read -r line; do
+        if [[ "$line" =~ ^[[:space:]]*include[[:space:]]+\"([^\"]+)\" ]]; then
+            local inc="${BASH_REMATCH[1]}"
+            inc="${inc//%H/$HOME}"
+            # Skip system locale (%L) and anything under /usr/share — too noisy for a cheatsheet.
+            [[ "$inc" == "%L" ]] && continue
+            [[ "$inc" == /usr/share/* ]] && continue
+            expand_includes "$inc"
+        else
+            printf '%s\n' "$line"
+        fi
+    done < "$file"
+}
+
+# Pattern-redact (defense layer 2). Reads stdin, writes stdout.
+redact() {
+    awk '
+    function is_secret(value, comment,    cleaned) {
+        # Strip surrounding quotes for length / pattern checks
+        gsub(/^"/, "", value); gsub(/"$/, "", value)
+
+        # 1. Known secret-token prefixes
+        if (value ~ /^(ghp_|gho_|ghu_|ghs_|ghr_|github_pat_|sk-|hf_|wandb_|xoxb-|xoxp-|AIza|AKIA)/)
+            return 1
+
+        # 2. Comment hints at secret content
+        cleaned = tolower(comment)
+        if (cleaned ~ /(token|key|secret|password|\<pat\>|auth|credential)/)
+            return 1
+
+        # 3. Long opaque blob (>30 chars, no spaces)
+        if (length(value) > 30 && value !~ / /)
+            return 1
+
+        return 0
+    }
+    {
+        # Match: <seq...> : "value" [# comment]
+        if (match($0, /^([[:space:]]*<[^:]+):[[:space:]]*("[^"]*"|\[[^]]*\])[[:space:]]*(#.*)?$/, m)) {
+            seq = m[1]; value = m[2]; comment = m[3]
+            if (substr(value, 1, 1) == "\"" && is_secret(value, comment))
+                value = "[REDACTED]"
+            printf "%-40s → %s   %s\n", seq, value, comment
+        } else if ($0 ~ /^[[:space:]]*<.*\[secrets file:/) {
+            # Already-formatted placeholder line — pass through.
+            print
+        }
+        # All other lines (comments, blanks, includes, malformed) are skipped.
+    }'
+}
+
+monitor_height=$(hyprctl monitors -j | jq -r '.[] | select(.focused == true) | .height')
+menu_height=$((monitor_height * 60 / 100))
+
+expand_includes "$ROOT" | redact | walker --dmenu -p 'XCompose' --width 900 --height "$menu_height"

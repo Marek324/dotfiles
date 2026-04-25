@@ -1,0 +1,55 @@
+#!/bin/bash
+# Cursor (VSCodeVim) cheatsheet — mirrors ~/.config/Cursor/User/{settings,keybindings}.json.
+
+set -euo pipefail
+
+monitor_height=$(hyprctl monitors -j | jq -r '.[] | select(.focused == true) | .height')
+menu_height=$((monitor_height * 55 / 100))
+
+cat <<'EOF' | walker --dmenu -p 'Cursor (VSCodeVim)' --width 800 --height "$menu_height"
+─── Leader is <space> (matches nvim) ──────────────────────
+
+─── Editor group navigation ────────────────────────────────
+Ctrl+h / Ctrl+j / Ctrl+k / Ctrl+l   → Focus left / below / above / right group
+
+─── Search prefix <leader>s* ───────────────────────────────
+<space>sf                           → Quick open (find file)
+<space>sg                           → Find in files (grep)
+<space>sw                           → Find in files with selection
+<space>sd                           → Problems panel (diagnostics)
+<space>sh                           → Open keybindings editor
+<space>s.                           → Open recent
+<space><space>                      → Show all editors (buffers)
+<space>/                            → Find in current file
+
+─── LSP gr* prefix ─────────────────────────────────────────
+grn                                 → Rename symbol
+gra                                 → Quick fix (code action)
+grr                                 → Go to references
+gri                                 → Go to implementation
+grd                                 → Go to definition
+grt                                 → Go to type definition
+gO                                  → Go to symbol in file
+gW                                  → Go to symbol in workspace
+
+─── Git hunks <leader>h* ───────────────────────────────────
+<space>hs                           → Stage selected ranges
+<space>hr                           → Revert selected ranges
+<space>hp                           → Next dirty diff
+<space>hb                           → Toggle line blame (gitlens)
+]c / [c                             → Next / previous change
+
+─── Tools / panels ─────────────────────────────────────────
+\\                                   → Open file explorer
+<space>e                            → Open file explorer
+<space>tf                           → Toggle terminal
+<space>tv                           → Split terminal
+<space>tt                           → New terminal
+<space>lg                           → Source control (lazygit-equivalent)
+<space>f                            → Format document
+<space>q                            → Problems panel
+<Esc>                               → Clear search highlight (:nohl)
+
+─── Cursor AI (preserved) ──────────────────────────────────
+Ctrl+K / Ctrl+L / Ctrl+I            → Cursor command / chat / inline edit
+EOF
