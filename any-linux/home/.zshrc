@@ -74,9 +74,6 @@ plugins=(git)
 
 source $ZSH/oh-my-zsh.sh
 
-eval "$(zoxide init zsh)"
-alias cd=z
-
 # User configuration
 
 # export MANPATH="/usr/local/man:$MANPATH"
@@ -115,3 +112,7 @@ source "$HOME/.claude/skills/lakmoos-datasci-skills/env_paths.sh"
 # bun
 export BUN_INSTALL="$HOME/.local/share/reflex/bun"
 export PATH="$BUN_INSTALL/bin:$PATH"
+
+# zoxide — keep this last so nothing modifies $PATH or chpwd hooks after it
+eval "$(zoxide init zsh)"
+alias cd=z
