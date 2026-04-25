@@ -50,6 +50,28 @@ into `~/.oh-my-zsh` if missing.
 - `setup.sh --dry-run <profile>` shows what would change without
   touching the filesystem.
 
+## omarchy updates
+
+`omarchy-update` is safe to run at any time. The migration scripts it
+runs use `sed -i`, which breaks symlinks — so this repo includes a
+`post-update` hook (installed at `~/.config/omarchy/hooks/post-update`)
+that calls `verify.sh --fix` automatically at the end of each update:
+
+- de-linked configs get re-symlinked
+- any genuinely-changed content is moved into the repo
+
+After updating, review and commit:
+
+```sh
+cd ~/dotfiles
+git status            # see what omarchy changed
+git diff
+git add -A && git commit -m "omarchy 3.6.0 → 3.7.0"
+```
+
+You can also run `verify.sh` manually any time to detect drift, or
+`verify.sh --fix` to repair it.
+
 ## What's NOT in this repo
 
 - Secrets (see `SECRETS.md`).

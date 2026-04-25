@@ -75,8 +75,40 @@ few non-obvious invariants — violate them and the live system breaks.
 | Apply links on this machine | `./setup.sh omarchy` |
 | Preview without writing | `./setup.sh --dry-run omarchy` |
 | Skip cloning oh-my-zsh | `./setup.sh --no-clone omarchy` |
+| Detect drift | `./verify.sh` |
+| Repair drift (accept live state) | `./verify.sh --fix` |
 | Refresh package lists | `manifest/update-manifest.sh` |
 | Reinstall packages on fresh box | `manifest/restore.sh` |
+
+## Surviving omarchy updates
+
+`omarchy-update` runs migration scripts that `sed -i` on user configs
+(e.g. `~/.config/hypr/monitors.conf`). GNU `sed -i` writes a temp file
+then renames it over the target — which **replaces the symlink with a
+regular file** holding the new content. Without intervention, the repo
+would silently drift out of sync.
+
+Mitigation, already wired up:
+
+1. `omarchy/home/.config/omarchy/hooks/post-update` is a hook script
+   that omarchy invokes via `omarchy-hook post-update` at the tail of
+   every `omarchy-update`. The hook calls `~/dotfiles/verify.sh --fix`.
+2. `verify.sh --fix` walks every tracked file and:
+   - re-symlinks anything that got de-linked (sed -i is the common cause);
+   - if the de-linked file's content also changed (legit migration),
+     copies live → repo before re-symlinking, so the repo absorbs the
+     update;
+   - reports remaining drift to stderr.
+3. After `omarchy-update`, the user just runs `cd ~/dotfiles && git
+   status && git diff` to review what omarchy changed and commit it.
+
+If the hook ever doesn't run (e.g. `~/dotfiles` was moved), running
+`verify.sh --fix` manually does the same job.
+
+Do **not** "protect" tracked files by chmod-ing them or refusing the
+update — that fights the system manager. The model is: omarchy is the
+source of truth for upstream config evolution; the repo is a record of
+the user's machine state, including those updates.
 
 ## Verifying state
 

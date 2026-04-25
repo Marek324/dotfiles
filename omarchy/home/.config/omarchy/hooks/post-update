@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Installed by ~/dotfiles. Runs at the tail end of `omarchy-update` via
+# `omarchy-hook post-update`.
+#
+# omarchy migrations frequently use `sed -i` on tracked configs, which
+# replaces the symlink-into-repo with a regular file holding the new
+# content. Without intervention, the repo would silently drift out of
+# sync. This hook runs the dotfiles verify+fix pass so:
+#   - re-symlinked drift is repaired transparently
+#   - genuinely-new content is moved into the repo (visible via git diff)
+
+set -uo pipefail   # NOT -e: we never want to fail an omarchy update
+
+DOTFILES_DIR="${DOTFILES_DIR:-$HOME/dotfiles}"
+
+if [[ ! -x "$DOTFILES_DIR/verify.sh" ]]; then
+  exit 0
+fi
+
+echo
+echo "-> dotfiles: verify.sh --fix"
+"$DOTFILES_DIR/verify.sh" --fix || true
+
+if (cd "$DOTFILES_DIR" 2>/dev/null && ! git diff --quiet 2>/dev/null); then
+  echo
+  echo "Dotfiles repo has uncommitted drift after this update."
+  echo "Review:  cd $DOTFILES_DIR && git status && git diff"
+fi
