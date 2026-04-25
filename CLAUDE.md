@@ -63,10 +63,11 @@ few non-obvious invariants — violate them and the live system breaks.
   previously lived at `~/.config/.git`; that has been migrated. There
   is no git repo at `~/.config/` anymore.
 - **Do not inline external repos that have an upstream.** `oh-my-zsh`
-  is intentionally cloned separately by `setup.sh` (see
-  `EXTERNAL_REPOS` in `setup.sh`) so upstream sync remains possible.
-  `nvim/` is inlined as a one-time decision documented in
-  `any-linux/home/.config/nvim/README.md` (it's a kickstart.nvim fork).
+  is a git submodule at `external/oh-my-zsh`, symlinked into
+  `~/.oh-my-zsh` by setup.sh (see `EXTERNAL_DIRS` in `setup.sh`). To
+  bump it, `git -C external/oh-my-zsh fetch && checkout origin/master`,
+  then commit the gitlink change. `nvim/` is inlined as a one-time
+  decision documented in commit history (it's a kickstart.nvim fork).
 
 ## Operations cheat sheet
 

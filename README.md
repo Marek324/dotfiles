@@ -26,17 +26,45 @@ Each profile's `home/` subtree mirrors `$HOME`: a file at
 `hyprland` profile applies `any-linux` then `any-hyprland`; `omarchy`
 applies all three.
 
+## Dependencies
+
+To run `setup.sh`:
+- `bash`, `git`, GNU coreutils (`find`, `ln`, `mv`, `cmp`, `readlink`)
+- An SSH key configured with your GitHub account (the submodule URL
+  uses `git@github.com:…`)
+
+To install packages with `manifest/restore.sh`:
+- `pacman`, `sudo`, and `yay` (only if AUR packages are listed)
+
+To actually use the linked configs, install the apps in
+`manifest/pacman-{explicit,aur}.txt`. The `omarchy` profile additionally
+assumes the omarchy distro is installed (provides `omarchy-theme-bg-set`,
+`omarchy-hook`, the theme system at `~/.local/share/omarchy/`).
+
+## External dependencies (git submodules)
+
+| Path in repo | Symlinked to | Upstream |
+|---|---|---|
+| `external/oh-my-zsh` | `~/.oh-my-zsh` | `git@github.com:Marek324/.oh-my-zsh.git` |
+
+Bumping a submodule:
+```sh
+git -C external/oh-my-zsh fetch && git -C external/oh-my-zsh checkout origin/master
+git add external/oh-my-zsh && git commit -m "Bump oh-my-zsh"
+```
+
 ## Bootstrap on a fresh machine
 
 ```sh
-git clone git@github.com:Marek324/dotfiles.git ~/dotfiles
+git clone --recurse-submodules git@github.com:Marek324/dotfiles.git ~/dotfiles
 ~/dotfiles/setup.sh omarchy        # or hyprland, or any-linux
 ~/dotfiles/manifest/restore.sh     # reinstall pacman + AUR packages
 # manually restore everything in SECRETS.md
+exec zsh                            # pick up the new shell setup
 ```
 
-`setup.sh` will also `git clone git@github.com:Marek324/.oh-my-zsh.git`
-into `~/.oh-my-zsh` if missing.
+If you forgot `--recurse-submodules`, `setup.sh` will run
+`git submodule update --init --recursive` for you before symlinking.
 
 ## Day-to-day
 

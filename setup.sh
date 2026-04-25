@@ -49,32 +49,67 @@ esac
 REPO="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
 
-# External repos that the dotfiles depend on. Cloned only if missing.
-# Kept in their own remotes so upstream (kickstart, ohmyzsh, etc.) can
-# still be pulled into them.
-EXTERNAL_REPOS=(
-  "git@github.com:Marek324/.oh-my-zsh.git|$HOME/.oh-my-zsh"
-)
-
-if (( ! NO_CLONE )); then
-  for entry in "${EXTERNAL_REPOS[@]}"; do
-    url="${entry%%|*}"
-    dst="${entry##*|}"
-    [[ -e "$dst" ]] && continue
-    if (( DRY_RUN )); then
-      echo "WOULD clone     $url -> $dst"
-    else
-      echo "cloning $url -> $dst"
-      git clone -- "$url" "$dst"
-    fi
-  done
-fi
-
 linked=0
 unchanged=0
 replaced_identical=0
 backed_up=0
 backups=()
+
+# External repos pulled in as git submodules. Each entry:
+#   "<repo-relative-path>|<symlink-target-in-$HOME>"
+# setup.sh auto-runs `git submodule update --init` if the submodule
+# directory is empty (typical after a plain `git clone` without
+# --recurse-submodules), then symlinks the whole tree into $HOME.
+EXTERNAL_DIRS=(
+  "external/oh-my-zsh|$HOME/.oh-my-zsh"
+)
+
+if (( ! NO_CLONE )); then
+  if [[ -f "$REPO/.gitmodules" ]] && command -v git >/dev/null 2>&1; then
+    if (cd "$REPO" && git submodule status 2>/dev/null | grep -qE '^-'); then
+      if (( DRY_RUN )); then
+        echo "WOULD git submodule update --init --recursive"
+      else
+        echo "initializing submodules..."
+        (cd "$REPO" && git submodule update --init --recursive)
+      fi
+    fi
+  fi
+
+  for entry in "${EXTERNAL_DIRS[@]}"; do
+    rel="${entry%%|*}"
+    dst="${entry##*|}"
+    src="$REPO/$rel"
+
+    if [[ ! -d "$src" ]]; then
+      echo "warning: $rel not present (submodule not initialized?)" >&2
+      continue
+    fi
+
+    if [[ -L "$dst" && -e "$dst" && "$(readlink -f -- "$dst")" == "$(readlink -f -- "$src")" ]]; then
+      continue
+    fi
+
+    if (( DRY_RUN )); then
+      if [[ -e "$dst" || -L "$dst" ]]; then
+        echo "WOULD backup+link $rel -> $dst"
+      else
+        echo "WOULD link        $rel -> $dst"
+      fi
+      continue
+    fi
+
+    if [[ -e "$dst" || -L "$dst" ]]; then
+      backup="$dst.pre-dotfiles.$TIMESTAMP"
+      mv -- "$dst" "$backup"
+      backups+=("$backup")
+      backed_up=$((backed_up + 1))
+    fi
+    ln -s -- "$src" "$dst"
+    echo "linked $rel -> $dst"
+    linked=$((linked + 1))
+  done
+fi
 
 for profile in "${PROFILES[@]}"; do
   tree="$REPO/$profile/home"
