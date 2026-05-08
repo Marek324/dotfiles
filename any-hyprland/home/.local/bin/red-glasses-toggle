@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Flip Hyprland's screen shader between off and the red-glasses
+# pre-distortion shader. With shader on the panel looks washed-out
+# without glasses but readable through red lenses.
+set -euo pipefail
+
+SHADER="$HOME/.config/hypr/shaders/red-glasses.frag"
+
+current=$(hyprctl getoption decoration:screen_shader -j 2>/dev/null | jq -r '.str // ""')
+
+if [[ $current == "$SHADER" ]]; then
+    hyprctl keyword decoration:screen_shader '[[EMPTY]]' >/dev/null
+    notify-send -u low -t 1500 -i preferences-desktop-display \
+        "Red glasses mode" "Off"
+else
+    hyprctl keyword decoration:screen_shader "$SHADER" >/dev/null
+    notify-send -u low -t 1500 -i preferences-desktop-display \
+        "Red glasses mode" "On"
+fi
+
+# Refresh the waybar indicator (signal 11 in custom/red-glasses-indicator).
+pkill -SIGRTMIN+11 waybar 2>/dev/null || true
