@@ -785,34 +785,9 @@ require('lazy').setup({
     },
   },
 
-  {
-    'catppuccin/nvim',
-    name = 'catppuccin',
-    priority = 1000,
-    config = function()
-      require('catppuccin').setup {
-        flavour = 'latte',
-        styles = {
-          comments = {},
-        },
-      }
-    end,
-  },
-
-  {
-    'f-person/auto-dark-mode.nvim',
-    priority = 999,
-    config = function()
-      require('auto-dark-mode').setup {
-        set_dark_mode = function()
-          vim.cmd.colorscheme 'catppuccin-mocha'
-        end,
-        set_light_mode = function()
-          vim.cmd.colorscheme 'catppuccin-latte'
-        end,
-      }
-    end,
-  },
+  -- Colorschemes are sourced from omarchy themes; see lua/custom/omarchy_theme.lua
+  -- and lua/custom/plugins/omarchy-theme.lua. Activation runs after lazy.setup
+  -- below.
 
   -- Highlight todo, notes, etc in comments
   { 'folke/todo-comments.nvim', event = 'VimEnter', dependencies = { 'nvim-lua/plenary.nvim' }, opts = { signs = false } },
@@ -944,6 +919,12 @@ require('lazy').setup({
     },
   },
 })
+
+do
+  local omarchy_theme = require 'custom.omarchy_theme'
+  omarchy_theme.apply()
+  omarchy_theme.watch()
+end
 
 require('toggleterm').setup {
   insert_mappings = true,
