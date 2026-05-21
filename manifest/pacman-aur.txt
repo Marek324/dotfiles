@@ -1,2 +1,4 @@
+dotool
+dotool-debug
 hyprmon-bin
 slack-desktop

@@ -1,5 +1,5 @@
 {
-    "workbench.colorTheme": "Catppuccin Mocha",
+    "workbench.colorTheme": "Catppuccin Latte",
     "window.commandCenter": true,
     "remote.SSH.remotePlatform": {
         "tester": "linux",
@@ -71,5 +71,6 @@
     "claudeCode.preferredLocation": "panel",
     "git.blame.editorDecoration.enabled": true,
     "git.blame.editorDecoration.template": "[${authorName}] -- ${subject}",
+    "window.autoDetectColorScheme": false,
     
 }

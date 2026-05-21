@@ -5,6 +5,7 @@ aether
 alacritty
 alsa-utils
 asdcontrol
+audacity
 base
 base-devel
 bash-completion
@@ -32,6 +33,7 @@ dos2unix
 dotnet-runtime-9.0
 dotnet-sdk
 dotnet-sdk-8.0
+dotool
 dust
 efibootmgr
 evince
@@ -137,6 +139,7 @@ polkit-gnome
 postgresql-libs
 power-profiles-daemon
 python-gobject
+python-openpyxl
 python-poetry-core
 python-pyqt6
 python-terminaltexteffects
@@ -180,12 +183,14 @@ tree-sitter-cli
 ttf-ia-writer
 ttf-jetbrains-mono-nerd
 typora
+typst
 tzupdate
 ufw
 ufw-docker
 unzip
 usage
 uwsm
+visidata
 vpl-gpu-rt
 vulkan-intel
 waybar
@@ -203,6 +208,7 @@ xmlstarlet
 xournalpp
 yaru-icon-theme
 yay
+yt-dlp
 zathura
 zathura-pdf-mupdf
 zellij
