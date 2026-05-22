@@ -18,7 +18,7 @@ application/xml=nvim.desktop
 text/xml=nvim.desktop
 inode/directory=org.gnome.Nautilus.desktop
 image/png=imv.desktop
-image/jpeg=imv.desktop
+image/jpeg=org.pwmt.zathura-pdf-mupdf.desktop
 image/gif=imv.desktop
 image/webp=imv.desktop
 image/bmp=imv.desktop
@@ -53,3 +53,4 @@ image/svg+xml=org.pwmt.zathura-pdf-mupdf.desktop
 [Added Associations]
 application/rss+xml=firefox.desktop;
 image/svg+xml=org.pwmt.zathura-pdf-mupdf.desktop;
+image/jpeg=org.pwmt.zathura-pdf-mupdf.desktop;
