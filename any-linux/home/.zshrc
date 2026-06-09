@@ -103,6 +103,8 @@ source $ZSH/oh-my-zsh.sh
 # alias zshconfig="mate ~/.zshrc"
 # alias ohmyzsh="mate ~/.oh-my-zsh"
 
+[[ -f "$HOME/.env" ]] && source "$HOME/.env"
+
 . "$HOME/.local/share/../bin/env"
 source "$HOME/.claude/skills/lakmoos-datasci-skills/env_paths.sh"
 

@@ -8,6 +8,7 @@ machine — pull values from 1Password (or wherever you keep them).
 
 | File | Mode | What it holds |
 |---|---|---|
+| `~/.env` | 600 | Shell env vars (API keys etc) — see `~/.env.example` for keys |
 | `~/.netrc` | 600 | Auth tokens for various services |
 | `~/.wakatime.cfg` | 644 | `api_key=…` for WakaTime |
 | `~/.XCompose.secrets` | 600 | XCompose snippets included by `~/.XCompose` |
