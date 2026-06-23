@@ -77,6 +77,7 @@ few non-obvious invariants — violate them and the live system breaks.
 
 | Goal | Command |
 |---|---|
+| Update everything + sync repo for committing | `update-all` |
 | Apply links on this machine | `./setup.sh omarchy` |
 | Preview without writing | `./setup.sh --dry-run omarchy` |
 | Skip symlinking external trees (~/.oh-my-zsh) | `./setup.sh --no-clone omarchy` |

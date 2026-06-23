@@ -1,0 +1,73 @@
+#!/bin/bash
+# update-all — one-shot "update everything, then let me commit".
+#
+# Runs every updater on this machine, then re-syncs the dotfiles repo and
+# shows what changed so you can review and commit in one place. Tracked
+# files that updates touch (omarchy migrations, nvim's lazy-lock.json,
+# ...) end up as repo drift you commit afterwards.
+#
+# Installed via dotfiles: symlinked to ~/.local/bin/update-all by
+# `./setup.sh omarchy`. Lives in the omarchy profile because its core
+# step is `omarchy-update`.
+#
+# NOT set -e: a failing updater must not abort the rest. Each step is
+# best-effort and reports its own outcome.
+set -uo pipefail
+
+DOTFILES_DIR="${DOTFILES_DIR:-$HOME/dotfiles}"
+
+step() { printf '\n\033[1;34m==> %s\033[0m\n' "$1"; }
+skip() { printf '\033[2m--- skip: %s\033[0m\n' "$1"; }
+
+# 1. System: omarchy + pacman repos + AUR (yay) + migrations + the
+#    post-update hook, which already runs `verify.sh --fix`.
+if command -v omarchy-update >/dev/null 2>&1; then
+  step "omarchy-update (system, AUR, migrations, dotfiles sync)"
+  omarchy-update || echo "omarchy-update returned non-zero (continuing)"
+else
+  step "system packages (no omarchy-update; falling back)"
+  command -v yay >/dev/null 2>&1 && yay -Syu --noconfirm \
+    || sudo pacman -Syu --noconfirm || echo "pacman/yay failed (continuing)"
+fi
+
+# 2. Neovim plugins — updates ~/.config/nvim/lazy-lock.json (tracked).
+if command -v nvim >/dev/null 2>&1; then
+  step "nvim: Lazy sync"
+  nvim --headless "+Lazy! sync" +qa 2>&1 || echo "nvim Lazy sync failed (continuing)"
+else
+  skip "nvim not installed"
+fi
+
+# 3. Dev-tool updaters (don't touch the repo, just keep tools current).
+if command -v pipx >/dev/null 2>&1; then
+  step "pipx upgrade-all"; pipx upgrade-all || echo "pipx failed (continuing)"
+else skip "pipx"; fi
+
+if command -v npm >/dev/null 2>&1; then
+  step "npm -g update"; npm -g update || echo "npm failed (continuing)"
+else skip "npm"; fi
+
+if command -v cargo-install-update >/dev/null 2>&1; then
+  step "cargo install-update -a"; cargo install-update -a || echo "cargo update failed (continuing)"
+else skip "cargo-install-update (install cargo-update for this)"; fi
+
+if command -v tldr >/dev/null 2>&1; then
+  step "tldr --update"; tldr --update || echo "tldr update failed (continuing)"
+else skip "tldr"; fi
+
+# 4. Final dotfiles re-sync (absorbs anything the steps above de-linked),
+#    then show the drift to review and commit.
+if [[ -x "$DOTFILES_DIR/verify.sh" ]]; then
+  step "dotfiles: verify.sh --fix"
+  "$DOTFILES_DIR/verify.sh" --fix || true
+fi
+
+step "dotfiles drift to review (commit when happy)"
+if git -C "$DOTFILES_DIR" rev-parse --git-dir >/dev/null 2>&1; then
+  git -C "$DOTFILES_DIR" status --short
+  echo
+  git -C "$DOTFILES_DIR" diff --stat
+  printf '\nReview & commit:  cd %s && git diff && git commit -a\n' "$DOTFILES_DIR"
+else
+  echo "warning: $DOTFILES_DIR is not a git repo" >&2
+fi
