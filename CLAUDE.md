@@ -62,12 +62,16 @@ few non-obvious invariants — violate them and the live system breaks.
 - **Do not edit `.config/.gitignore` or look for it.** The repo
   previously lived at `~/.config/.git`; that has been migrated. There
   is no git repo at `~/.config/` anymore.
-- **Do not inline external repos that have an upstream.** `oh-my-zsh`
-  is a git submodule at `external/oh-my-zsh`, symlinked into
-  `~/.oh-my-zsh` by setup.sh (see `EXTERNAL_DIRS` in `setup.sh`). To
-  bump it, `git -C external/oh-my-zsh fetch && checkout origin/master`,
-  then commit the gitlink change. `nvim/` is inlined as a one-time
-  decision documented in commit history (it's a kickstart.nvim fork).
+- **`oh-my-zsh` and `nvim/` are inlined, not submodules.** Both live as
+  plain tracked files inside this repo. `external/oh-my-zsh` is symlinked
+  whole into `~/.oh-my-zsh` by setup.sh (see `EXTERNAL_DIRS`); `nvim/` is
+  a kickstart.nvim fork inlined as a one-time decision (see commit
+  history). oh-my-zsh was de-submoduled because its "upstream" was only
+  the user's own fork (`Marek324/.oh-my-zsh`), not robbyrussell's repo,
+  so there were no real upstream updates to track. Its runtime cache
+  (`external/oh-my-zsh/cache/*`) is gitignored, and omz auto-update is
+  set to `disabled` in `.zshrc` (no git repo there to pull anymore).
+  Edit oh-my-zsh files directly and commit like any other tracked file.
 
 ## Operations cheat sheet
 
@@ -75,7 +79,7 @@ few non-obvious invariants — violate them and the live system breaks.
 |---|---|
 | Apply links on this machine | `./setup.sh omarchy` |
 | Preview without writing | `./setup.sh --dry-run omarchy` |
-| Skip cloning oh-my-zsh | `./setup.sh --no-clone omarchy` |
+| Skip symlinking external trees (~/.oh-my-zsh) | `./setup.sh --no-clone omarchy` |
 | Detect drift | `./verify.sh` |
 | Repair drift (accept live state) | `./verify.sh --fix` |
 | Refresh package lists | `manifest/update-manifest.sh` |
@@ -151,5 +155,6 @@ them only if the user is touching the relevant area.
   templating. Conditional behavior happens at runtime in shell rcs.
 - Not a backup of every dotfile in `$HOME`. App state, browser
   profiles, secret stores, IDE caches are deliberately left out.
-- Not the source of `~/.config/nvim/.git` or `~/.oh-my-zsh/.git` —
-  those remain separate repos with their own upstreams.
+- Not the source of `~/.config/nvim/.git` — that remains a separate repo
+  with its own upstream. (`~/.oh-my-zsh` is no longer a separate repo; it
+  is inlined here — see the pitfalls section.)
