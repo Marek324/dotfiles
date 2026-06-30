@@ -117,6 +117,10 @@ source "$HOME/.claude/skills/lakmoos-datasci-skills/env_paths.sh"
 export BUN_INSTALL="$HOME/.local/share/reflex/bun"
 export PATH="$BUN_INSTALL/bin:$PATH"
 
-# zoxide — keep this last so nothing modifies $PATH or chpwd hooks after it
+# zoxide — keep this last so nothing modifies $PATH or chpwd hooks after it.
+# _ZO_DOCTOR=0 silences zoxide's "possible configuration issue" warning, which
+# fires as a false positive under non-interactive harnesses (e.g. Claude Code)
+# that manage cwd/hooks after .zshrc is sourced. zoxide still works fine.
+export _ZO_DOCTOR=0
 eval "$(zoxide init zsh)"
 alias cd=z
