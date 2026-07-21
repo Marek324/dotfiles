@@ -1,0 +1,14 @@
+#!/bin/bash
+
+# Summon Claude desktop's quick-entry popup via the GlobalShortcuts portal.
+# The app registers its shortcut with a per-install hash in the ID, so look it
+# up dynamically instead of hardcoding. Falls back to launching/focusing the
+# main window when the app isn't running (no portal registration to trigger).
+
+shortcut=$(hyprctl globalshortcuts -j | jq -r 'map(select(.name | startswith("com.anthropic.Claude:"))) | .[0].name // empty')
+
+if [[ -n $shortcut ]]; then
+  hyprctl dispatch global "$shortcut"
+else
+  omarchy-launch-or-focus com.anthropic.Claude "uwsm-app -- claude-desktop"
+fi

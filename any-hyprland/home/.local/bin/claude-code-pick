@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# Pick a directory from zoxide's frecency-ranked list (walker dmenu popup)
+# and open a new Claude Code session there in the desktop app.
+
+dir=$(zoxide query --list | walker --dmenu --placeholder "Claude Code in…")
+[[ -z $dir ]] && exit 0
+
+folder=$(jq -rn --arg v "$dir" '$v|@uri')
+exec setsid uwsm-app -- claude-desktop "claude://code/new?folder=$folder"
