@@ -2,7 +2,7 @@
 
 This repo deliberately stores **no** secret values. Use this file as
 a checklist of what to restore manually after `setup.sh` on a fresh
-machine — pull values from 1Password (or wherever you keep them).
+machine — pull values from Bitwarden.
 
 ## Credentials at $HOME root
 
@@ -13,7 +13,11 @@ machine — pull values from 1Password (or wherever you keep them).
 | `~/.wakatime.cfg` | 644 | `api_key=…` for WakaTime |
 | `~/.XCompose.secrets` | 600 | XCompose snippets included by `~/.XCompose` |
 | `~/.pulse-cookie` | 600 | PulseAudio cookie (regenerates itself if missing) |
-| `~/.claude.json` | 600 | Claude Code session/auth state |
+| `~/.claude.json` | 600 | Claude Code state (onboarding, project trust) |
+
+Ad-hoc `~/*_key` plaintext copies of individual secrets (mode 600)
+may also exist — those belong in Bitwarden, not on disk; delete after
+use.
 
 ## Git identity
 
@@ -40,14 +44,11 @@ These hold tokens/cookies and live outside this repo. After installing
 the app and logging in, they repopulate themselves:
 
 - `~/.config/gh/` — GitHub CLI token
-- `~/.config/1Password/` — 1Password keychain
+- `~/.claude/.credentials.json` — Claude Code OAuth token (regenerates
+  via `/login`)
+- `~/.config/Bitwarden CLI/` — `bw` CLI vault state (regenerates via
+  `bw login`)
+- `~/.config/rbw/` — `rbw` config (holds account email) and agent state
 - `~/.config/{chromium,mozilla,BraveSoftware,vivaldi,…}/` — browser
   saved passwords / cookies / sessions
 - `~/.config/{Slack,discord,Cursor/User/globalStorage,…}/` — app state
-
-## External repos
-
-`setup.sh` will `git clone` these on a fresh machine if missing. Make
-sure your SSH key is in place beforehand or the clones will fail:
-
-- `git@github.com:Marek324/.oh-my-zsh.git` → `~/.oh-my-zsh`
