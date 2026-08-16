@@ -6,5 +6,27 @@
 dir=$(zoxide query --list | walker --dmenu --placeholder "Claude Code in…")
 [[ -z $dir ]] && exit 0
 
+# Pre-trust the picked dir so the "do you trust this folder" dialog is skipped.
+# Only dirs from the user's own zoxide history ever reach this point.
+python3 - "$dir" <<'EOF'
+import json, os, sys, tempfile
+
+cfg = os.path.expanduser("~/.claude.json")
+try:
+    with open(cfg) as f:
+        data = json.load(f)
+except (FileNotFoundError, json.JSONDecodeError):
+    sys.exit(0)  # let the app create/fix its own config; worst case the dialog shows
+
+project = data.setdefault("projects", {}).setdefault(sys.argv[1], {})
+if not project.get("hasTrustDialogAccepted"):
+    project["hasTrustDialogAccepted"] = True
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(cfg))
+    with os.fdopen(fd, "w") as f:
+        json.dump(data, f, indent=2)
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, cfg)
+EOF
+
 folder=$(jq -rn --arg v "$dir" '$v|@uri')
 exec setsid uwsm-app -- claude-desktop "claude://code/new?folder=$folder"

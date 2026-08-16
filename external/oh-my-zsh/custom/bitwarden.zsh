@@ -2,6 +2,7 @@
 
 # Unlock the vault and export the session key into the current shell.
 bwu() {
+  rbw unlock || return 1
   local session
   session=$(bw unlock --raw) || return 1
   export BW_SESSION=$session

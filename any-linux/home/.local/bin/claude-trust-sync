@@ -1,0 +1,46 @@
+#!/bin/bash
+
+# Import Claude CLI's per-project trust decisions (~/.claude.json,
+# hasTrustDialogAccepted) into the desktop app's separate workspace-trust
+# list (preferences.localAgentModeTrustedFolders) so the "do you trust this
+# workspace" popup stops asking about folders already trusted in the CLI.
+#
+# The desktop app caches its config in memory and rewrites the file from
+# that cache, so this must run while the app is fully quit. Safe to re-run
+# any time to pick up newly trusted CLI projects.
+
+if pgrep -x claude-desktop >/dev/null; then
+  echo "claude-desktop is running — quit it first (tray icon → Quit), then re-run." >&2
+  exit 1
+fi
+
+python3 - <<'EOF'
+import json, os, tempfile
+
+cli_cfg = os.path.expanduser("~/.claude.json")
+app_cfg = os.path.expanduser("~/.config/Claude/claude_desktop_config.json")
+
+with open(cli_cfg) as f:
+    trusted = {
+        path for path, proj in json.load(f).get("projects", {}).items()
+        if proj.get("hasTrustDialogAccepted") and os.path.isdir(path)
+    }
+
+with open(app_cfg) as f:
+    data = json.load(f)
+
+prefs = data.setdefault("preferences", {})
+existing = prefs.get("localAgentModeTrustedFolders") or []
+merged = sorted(set(existing) | trusted)
+if merged == sorted(existing):
+    print(f"Already in sync ({len(existing)} trusted folders).")
+    raise SystemExit
+
+prefs["localAgentModeTrustedFolders"] = merged
+fd, tmp = tempfile.mkstemp(dir=os.path.dirname(app_cfg))
+with os.fdopen(fd, "w") as f:
+    json.dump(data, f, indent=2)
+os.chmod(tmp, 0o600)
+os.replace(tmp, app_cfg)
+print(f"Added {len(merged) - len(existing)} folders ({len(merged)} total trusted).")
+EOF

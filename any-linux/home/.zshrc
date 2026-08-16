@@ -124,3 +124,5 @@ export PATH="$BUN_INSTALL/bin:$PATH"
 export _ZO_DOCTOR=0
 eval "$(zoxide init zsh)"
 alias cd=z
+
+export PATH="$HOME/.cargo/bin:$PATH"

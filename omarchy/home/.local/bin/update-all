@@ -15,9 +15,11 @@
 set -uo pipefail
 
 DOTFILES_DIR="${DOTFILES_DIR:-$HOME/dotfiles}"
+RUN_STARTED=$(date +%FT%T) # for the did-pacman-actually-sync check below
 
 step() { printf '\n\033[1;34m==> %s\033[0m\n' "$1"; }
 skip() { printf '\033[2m--- skip: %s\033[0m\n' "$1"; }
+warn() { printf '\033[1;31m!!! %s\033[0m\n' "$1"; }
 
 # 1. System: omarchy + pacman repos + AUR (yay) + migrations + the
 #    post-update hook, which already runs `verify.sh --fix`.
@@ -28,6 +30,14 @@ else
   step "system packages (no omarchy-update; falling back)"
   command -v yay >/dev/null 2>&1 && yay -Syu --noconfirm \
     || sudo pacman -Syu --noconfirm || echo "pacman/yay failed (continuing)"
+fi
+
+# omarchy-update aborts before pacman if its snapshot or confirm step
+# fails, which used to pass silently here — verify a db sync happened.
+if ! awk -F'[][]' -v ts="$RUN_STARTED" \
+    '/synchronizing package lists/ && $2 > ts {ok=1} END {exit !ok}' \
+    /var/log/pacman.log 2>/dev/null; then
+  warn "system packages did NOT sync — updater aborted early; run omarchy-update alone to see why"
 fi
 
 # 2. Neovim plugins — updates ~/.config/nvim/lazy-lock.json (tracked).
@@ -55,7 +65,18 @@ if command -v tldr >/dev/null 2>&1; then
   step "tldr --update"; tldr --update || echo "tldr update failed (continuing)"
 else skip "tldr"; fi
 
-# 4. Final dotfiles re-sync (absorbs anything the steps above de-linked),
+# 4. Refresh the pacman mirrorlist so installs don't 404 on a stale or
+#    slow mirror. Rate-tests the 20 most recently synced HTTPS mirrors;
+#    needs sudo to write /etc/pacman.d/mirrorlist.
+if command -v reflector >/dev/null 2>&1; then
+  step "pacman mirrorlist: reflector"
+  sudo reflector --protocol https --latest 20 --sort rate \
+    --save /etc/pacman.d/mirrorlist || echo "reflector failed (continuing)"
+else
+  skip "reflector not installed (pacman -S reflector)"
+fi
+
+# 5. Final dotfiles re-sync (absorbs anything the steps above de-linked),
 #    then show the drift to review and commit.
 if [[ -x "$DOTFILES_DIR/verify.sh" ]]; then
   step "dotfiles: verify.sh --fix"
