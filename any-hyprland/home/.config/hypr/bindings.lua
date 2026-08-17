@@ -71,6 +71,10 @@ o.bind("SUPER + ALT + N", "Toggle red glasses", "red-glasses-toggle")
 o.bind("SUPER + ALT + C", "Calendar / clock dropdown", "omarchy-shell shell toggle omarchy.clock")
 o.bind("SUPER + ALT + W", "Weather dropdown", "omarchy-shell shell toggle omarchy.weather")
 o.bind("SUPER + ALT + A", "Audio dropdown", "omarchy-shell shell toggle omarchy.audio")
+o.bind("SUPER + ALT + B", "Bluetooth dropdown", "omarchy-shell shell toggle omarchy.bluetooth")
+o.bind("SUPER + ALT + I", "Network dropdown", "omarchy-shell shell toggle omarchy.network")
+o.bind("SUPER + ALT + P", "Power dropdown", "omarchy-shell shell toggle omarchy.power")
+o.bind("SUPER + ALT + D", "Display dropdown", "omarchy-shell shell toggle omarchy.monitor")
 
 -- ─────────────────────────────────────────────────────────────────────────
 -- Resize submap: SUPER+R, then H/J/K/L to resize; Esc/Enter to exit.
