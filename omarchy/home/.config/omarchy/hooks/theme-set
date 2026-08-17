@@ -6,10 +6,19 @@
 
 set -eu
 
+# Quattro replaced the theme's light.mode marker file with a `mode` field in
+# colors.toml. omarchy-theme-color resolves it (mode field, legacy marker, or
+# background luminance for user themes).
+if [[ $(omarchy-theme-color --file "$HOME/.local/state/omarchy/current/theme/colors.toml" mode 2>/dev/null) == light ]]; then
+  is_light=1
+else
+  is_light=0
+fi
+
 # --- Claude Code: match terminal light/dark
 CLAUDE_SETTINGS="$HOME/.claude/settings.json"
 if [[ -f $CLAUDE_SETTINGS ]]; then
-  if [[ -f $HOME/.config/omarchy/current/theme/light.mode ]]; then
+  if [[ $is_light == 1 ]]; then
     claude_theme="light-ansi"
   else
     claude_theme="dark-ansi"
@@ -23,7 +32,7 @@ if [[ -f $CLAUDE_SETTINGS ]]; then
 fi
 
 # --- Wallpaper: pick light or dark variant from this dotfiles repo
-if [[ -f $HOME/.config/omarchy/current/theme/light.mode ]]; then
+if [[ $is_light == 1 ]]; then
   bg="$HOME/.config/omarchy/backgrounds/wallpaper-light.jpg"
 else
   bg="$HOME/.config/omarchy/backgrounds/wallpaper-dark.png"

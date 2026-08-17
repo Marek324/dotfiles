@@ -1,0 +1,8 @@
+-- No personal look'n'feel overrides — using Omarchy 4 defaults.
+--
+-- The old looknfeel-default.conf patch (which worked around 3 invalid Hyprland
+-- 0.55 options in Omarchy's upstream looknfeel.conf) is obsolete on Omarchy 4 /
+-- Hyprland 0.56, which ships looknfeel.lua.
+--
+-- Add overrides with hl.config({ general = {...}, decoration = {...}, ... }).
+-- See https://wiki.hypr.land/Configuring/Basics/Variables/#general

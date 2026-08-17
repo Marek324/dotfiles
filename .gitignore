@@ -30,3 +30,10 @@ omarchy/home/.config/omarchy/themes/snow/
 # runtime state: the active wallpaper choice is set by the theme-set hook
 # based on light/dark mode. Wallpapers themselves (backgrounds/) are tracked.
 omarchy/home/.config/omarchy/current/background
+
+# runtime state: omarchy quattro owns the active theme at
+# ~/.local/state/omarchy/current/. It regenerates these on every theme switch,
+# so tracking them only produced churn and, worse, made verify.sh --fix
+# resurrect the abandoned ~/.config/omarchy/current/ path. Let omarchy own it.
+omarchy/home/.config/omarchy/current/theme/
+omarchy/home/.config/omarchy/current/theme.name

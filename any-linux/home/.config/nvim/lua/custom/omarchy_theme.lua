@@ -1,4 +1,4 @@
--- Follow omarchy's active theme (~/.config/omarchy/current/theme).
+-- Follow omarchy's active theme (~/.local/state/omarchy/current/theme).
 --
 -- Each theme ships a neovim.lua of the form
 --   { { "<owner>/<repo>", ... }, { "LazyVim/LazyVim", opts = { colorscheme = "..." } } }
@@ -79,7 +79,24 @@ function M.specs()
 end
 
 local function active_spec_file()
-  return vim.fn.expand '~/.config/omarchy/current/theme/neovim.lua'
+  return vim.fn.expand '~/.local/state/omarchy/current/theme/neovim.lua'
+end
+
+-- Quattro dropped the light.mode marker; light/dark now lives in colors.toml
+-- as `mode = "light"|"dark"`. Read it directly (missing/empty → dark).
+local function theme_is_light()
+  local colors = vim.fn.expand '~/.local/state/omarchy/current/theme/colors.toml'
+  local ok, lines = pcall(vim.fn.readfile, colors)
+  if not ok then
+    return false
+  end
+  for _, line in ipairs(lines) do
+    local m = line:match '^%s*mode%s*=%s*"(%a+)"'
+    if m then
+      return m == 'light'
+    end
+  end
+  return false
 end
 
 function M.apply()
@@ -99,7 +116,7 @@ function M.apply()
     end
   end
 
-  local light = vim.fn.filereadable(vim.fn.expand '~/.config/omarchy/current/theme/light.mode') == 1
+  local light = theme_is_light()
   vim.opt.background = light and 'light' or 'dark'
 
   pcall(vim.cmd.colorscheme, scheme)
@@ -112,7 +129,7 @@ local function start_watch()
   if not watcher then
     return
   end
-  local target = vim.fn.expand '~/.config/omarchy/current/theme.name'
+  local target = vim.fn.expand '~/.local/state/omarchy/current/theme.name'
   watcher:start(
     target,
     {},

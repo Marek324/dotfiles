@@ -17,6 +17,3 @@ else
     notify-send -u low -t 1500 -i preferences-desktop-display \
         "Red glasses mode" "On"
 fi
-
-# Refresh the waybar indicator (signal 11 in custom/red-glasses-indicator).
-pkill -SIGRTMIN+11 waybar 2>/dev/null || true
