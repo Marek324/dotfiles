@@ -41,7 +41,7 @@ o.bind("SUPER + SHIFT + ALT + RETURN", "Terminal (tmux)", { omarchy = "terminal-
 -- ─────────────────────────────────────────────────────────────────────────
 hl.unbind("SUPER + SLASH") -- was: Monitor scaling up
 hl.unbind("SUPER + ALT + SLASH") -- was: Monitor scaling down
-o.bind("SUPER + SLASH", "Cheatsheet menu", "omarchy-menu-cheatsheet")
+o.bind("SUPER + SLASH", "Cheatsheet menu", "cheatsheet")
 o.bind("SUPER + ALT + SLASH", "Monitor scaling menu", "omarchy-menu-scaling")
 
 -- ─────────────────────────────────────────────────────────────────────────
