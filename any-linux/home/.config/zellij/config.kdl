@@ -8,6 +8,13 @@ keybinds clear-defaults=true {
         // Ctrl+hjkl is intentionally NOT bound here — zellij-nav.nvim drives
         // cross-pane navigation from inside nvim via `zellij action move-focus`.
         // Binding it here would intercept the keys before nvim could see them.
+        //
+        // Claude Code (and other CSI-u aware TUIs): Alacritty sends Shift+Enter
+        // as ESC[13;2u (see alacritty.toml, added by `claude /terminal-setup`),
+        // but zellij re-encodes it to a plain Return before it reaches the pane,
+        // so Claude submits instead of inserting a newline. Forward the exact
+        // CSI-u bytes instead. Bytes = ESC [ 1 3 ; 2 u = 27 91 49 51 59 50 117.
+        bind "Shift Enter" { Write 27 91 49 51 59 50 117; }
     }
     pane {
         bind "left" { MoveFocus "left"; }
