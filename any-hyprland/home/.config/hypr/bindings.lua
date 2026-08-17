@@ -75,6 +75,7 @@ o.bind("SUPER + ALT + B", "Bluetooth dropdown", "omarchy-shell shell toggle omar
 o.bind("SUPER + ALT + I", "Network dropdown", "omarchy-shell shell toggle omarchy.network")
 o.bind("SUPER + ALT + P", "Power dropdown", "omarchy-shell shell toggle omarchy.power")
 o.bind("SUPER + ALT + D", "Display dropdown", "omarchy-shell shell toggle omarchy.monitor")
+o.bind("SUPER + ALT + U", "Agents dropdown (usage/limits)", "omarchy-shell shell toggle omarchy.agents")
 
 -- ─────────────────────────────────────────────────────────────────────────
 -- Resize submap: SUPER+R, then H/J/K/L to resize; Esc/Enter to exit.
