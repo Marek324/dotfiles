@@ -77,4 +77,4 @@ redact() {
 monitor_height=$(hyprctl monitors -j | jq -r '.[] | select(.focused == true) | .height')
 menu_height=$((monitor_height * 60 / 100))
 
-expand_includes "$ROOT" | redact | walker --dmenu -p 'XCompose' --width 900 --height "$menu_height"
+expand_includes "$ROOT" | redact | omarchy-menu-select 'XCompose' -- --width 900 --height "$menu_height"

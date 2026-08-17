@@ -6,7 +6,7 @@ set -euo pipefail
 monitor_height=$(hyprctl monitors -j | jq -r '.[] | select(.focused == true) | .height')
 menu_height=$((monitor_height * 55 / 100))
 
-cat <<'EOF' | walker --dmenu -p 'Cursor (VSCodeVim)' --width 800 --height "$menu_height"
+cat <<'EOF' | omarchy-menu-select 'Cursor (VSCodeVim)' -- --width 800 --height "$menu_height"
 ─── Leader is <space> (matches nvim) ──────────────────────
 
 ─── Editor group navigation ────────────────────────────────

@@ -6,7 +6,7 @@ set -euo pipefail
 monitor_height=$(hyprctl monitors -j | jq -r '.[] | select(.focused == true) | .height')
 menu_height=$((monitor_height * 50 / 100))
 
-cat <<'EOF' | walker --dmenu -p 'Zellij' --width 800 --height "$menu_height"
+cat <<'EOF' | omarchy-menu-select 'Zellij' -- --width 800 --height "$menu_height"
 ─── Mode entry (from locked) ───────────────────────────────
 Ctrl+g                              → Enter normal mode (leader)
 Ctrl+h / Ctrl+j / Ctrl+k / Ctrl+l   → Move pane focus (vim, crosses nvim splits)

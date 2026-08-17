@@ -1,0 +1,26 @@
+#!/bin/bash
+# Top-level cheatsheet dispatcher: pick a tool, show its keybindings.
+# omarchy 4 dropped walker; the picker is now the Quickshell menu, driven by
+# omarchy-menu-select (prompt [options...] -- --width N --height N).
+
+set -euo pipefail
+
+monitor_height=$(hyprctl monitors -j | jq -r '.[] | select(.focused == true) | .height')
+menu_height=$((monitor_height * 30 / 100))
+
+choice=$(printf '%s\n' \
+    "Hyprland" \
+    "Zellij" \
+    "Nvim" \
+    "Cursor" \
+    "XCompose" |
+    omarchy-menu-select 'Cheatsheet' -- --width 400 --height "$menu_height") || exit 0
+
+case "$choice" in
+    Hyprland) exec omarchy-menu-keybindings ;;
+    Zellij)   exec cheatsheet-zellij ;;
+    Nvim)     exec cheatsheet-nvim ;;
+    Cursor)   exec cheatsheet-cursor ;;
+    XCompose) exec cheatsheet-xcompose ;;
+    *) exit 0 ;;
+esac

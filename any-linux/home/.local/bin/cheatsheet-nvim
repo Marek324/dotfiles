@@ -7,7 +7,7 @@ set -euo pipefail
 monitor_height=$(hyprctl monitors -j | jq -r '.[] | select(.focused == true) | .height')
 menu_height=$((monitor_height * 60 / 100))
 
-cat <<'EOF' | walker --dmenu -p 'Nvim' --width 800 --height "$menu_height"
+cat <<'EOF' | omarchy-menu-select 'Nvim' -- --width 800 --height "$menu_height"
 ─── Leader is <space>; localleader is <space> ─────────────
 
 ─── Window navigation (cooperates with zellij) ─────────────
