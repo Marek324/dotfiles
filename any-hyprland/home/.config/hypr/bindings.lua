@@ -64,6 +64,15 @@ o.bind("SUPER + SHIFT + T", "Toggle light/dark theme",
 o.bind("SUPER + ALT + N", "Toggle red glasses", "red-glasses-toggle")
 
 -- ─────────────────────────────────────────────────────────────────────────
+-- Top-bar dropdown panels (omarchy 4 Quickshell). Toggle via the shell IPC,
+-- mirroring Omarchy's own panel binds (e.g. SUPER+CTRL+V clipboard,
+-- SUPER+CTRL+E emojis). List targets/methods: qs ipc -p "$OMARCHY_PATH/shell" show
+-- ─────────────────────────────────────────────────────────────────────────
+o.bind("SUPER + ALT + C", "Calendar / clock dropdown", "omarchy-shell shell toggle omarchy.clock")
+o.bind("SUPER + ALT + W", "Weather dropdown", "omarchy-shell shell toggle omarchy.weather")
+o.bind("SUPER + ALT + A", "Audio dropdown", "omarchy-shell shell toggle omarchy.audio")
+
+-- ─────────────────────────────────────────────────────────────────────────
 -- Resize submap: SUPER+R, then H/J/K/L to resize; Esc/Enter to exit.
 -- ─────────────────────────────────────────────────────────────────────────
 hl.unbind("SUPER + R")
