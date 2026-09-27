@@ -8,4 +8,4 @@ node = "26.5.0"
 minimum_release_age = "0h"
 
 [settings.upgrade]
-auto_prune = false
+auto_prune = true
