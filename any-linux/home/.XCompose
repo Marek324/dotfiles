@@ -1,7 +1,7 @@
 # Run omarchy-restart-xcompose to apply changes
 
 # Include fast emoji access
-include "%H/.local/share/omarchy/default/xcompose"
+include "/usr/share/omarchy/default/xcompose"
 
 # Personal snippets (identification, tokens) live in ~/.XCompose.secrets (mode 600).
 # Edit them there, not here.
