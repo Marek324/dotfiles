@@ -72,7 +72,7 @@ COMPLETION_WAITING_DOTS="true"
 # Custom plugins may be added to $ZSH_CUSTOM/plugins/
 # Example format: plugins=(rails git textmate ruby lighthouse)
 # Add wisely, as too many plugins slow down shell startup.
-plugins=(git)
+plugins=(git gh-repo-complete fzf-tab)
 
 source $ZSH/oh-my-zsh.sh
 
@@ -126,3 +126,6 @@ eval "$(zoxide init zsh)"
 alias cd=z
 
 export PATH="$HOME/.cargo/bin:$PATH"
+
+# Composio CLI
+export PATH="$HOME/.local/bin:$PATH"
