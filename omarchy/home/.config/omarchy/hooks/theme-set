@@ -18,10 +18,13 @@ fi
 # --- Claude Code: match terminal light/dark
 CLAUDE_SETTINGS="$HOME/.claude/settings.json"
 if [[ -f $CLAUDE_SETTINGS ]]; then
+  # Truecolor themes, not the -ansi variants: the -ansi themes defer to the
+  # terminal's 16-color palette, and light palettes (e.g. Catppuccin Latte)
+  # map ANSI black onto the background, making un-highlighted text invisible.
   if [[ $is_light == 1 ]]; then
-    claude_theme="light-ansi"
+    claude_theme="light"
   else
-    claude_theme="dark-ansi"
+    claude_theme="dark"
   fi
   tmp=$(mktemp)
   if jq --arg t "$claude_theme" '.theme = $t' "$CLAUDE_SETTINGS" >"$tmp"; then
