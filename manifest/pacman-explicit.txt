@@ -24,7 +24,6 @@ cups
 cups-browsed
 cups-filters
 cups-pdf
-cursor-bin
 discord
 docker
 docker-buildx
@@ -211,7 +210,6 @@ yay
 yt-dlp
 zathura
 zathura-pdf-mupdf
-zellij
 zoxide
 zram-generator
 zsh

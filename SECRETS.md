@@ -51,4 +51,4 @@ the app and logging in, they repopulate themselves:
 - `~/.config/rbw/` — `rbw` config (holds account email) and agent state
 - `~/.config/{chromium,mozilla,BraveSoftware,vivaldi,…}/` — browser
   saved passwords / cookies / sessions
-- `~/.config/{Slack,discord,Cursor/User/globalStorage,…}/` — app state
+- `~/.config/{Slack,discord,…}/` — app state
