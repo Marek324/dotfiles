@@ -1,0 +1,257 @@
+onboarding = false
+# Keys follow the old zellij config; look and feel follow the Omarchy tmux config
+# session -> herdr workspace, tab/window -> herdr tab, pane -> herdr pane
+
+[theme]
+# tmux ran on the terminal's own palette (bg=default, fg=default, ANSI blue accents)
+name = "terminal"
+
+[theme.custom]
+# The active tab is drawn as panel_bg text on an accent background, so panel_bg
+# has to be dark for it to read - same colors as status-left's "#[fg=black,bg=blue]"
+panel_bg = "black"
+# Navigate-mode cursor row (Ctrl+g w). The terminal theme's default doesn't show
+# on the background. darkgray is ANSI bright black (tmux's pane-border-style gray);
+# herdr rejects "brightblack" and silently falls back to cyan
+selection_bg = "darkgray"
+
+[terminal]
+# Matches -c "#{pane_current_path}" on every split, window, and session
+new_cwd = "follow"
+
+[keys]
+# Ported from the zellij config in config/zellij/config.kdl (locked mode by default).
+# zellij's Ctrl g opened a mode menu (p pane, t tab, r resize, s scroll, o session);
+# herdr's prefix takes one key, so those menus are flattened onto prefix+<key>.
+# Like zellij, Ctrl g never reaches the app in the pane.
+prefix = "ctrl+g"
+
+# Config and help
+help = "prefix+?"
+settings = "prefix+comma"
+reload_config = "prefix+shift+r"
+# zellij's Ctrl q quit; here q only detaches (d is pane mode's split down)
+detach = "prefix+q"
+
+# Scroll mode (s), with e to edit the scrollback like scroll-mode e
+copy_mode = "prefix+s"
+edit_scrollback = "prefix+e"
+
+# Direct Alt binds, like zellij's shared normal/locked block.
+# Alt hjkl and Alt arrows are zellij's MoveFocusOrTab (spill into the
+# previous/next tab at the edge), extended so up/down spill into the
+# previous/next workspace; done by herdr-focus-or-next further down
+focus_pane_left = ["prefix+h", "prefix+left"]
+focus_pane_down = ["prefix+j", "prefix+down"]
+focus_pane_up = ["prefix+k", "prefix+up"]
+focus_pane_right = ["prefix+l", "prefix+right"]
+cycle_pane_next = "prefix+tab"
+
+# Pane mode: n new (right), d down, x close, f fullscreen, c rename
+split_vertical = ["alt+n", "prefix+n"]
+split_horizontal = "prefix+d"
+close_pane = "prefix+x"
+zoom = ["prefix+f", "prefix+z"]
+rename_pane = "prefix+c"
+
+# Resize mode (r) takes hjkl/arrows like zellij's. zellij's Alt +/- had no
+# direction; herdr only resizes along a direction
+resize_mode = "prefix+r"
+resize_pane_left = "ctrl+alt+shift+left"
+resize_pane_down = "ctrl+alt+shift+down"
+resize_pane_up = "ctrl+alt+shift+up"
+resize_pane_right = "ctrl+alt+shift+right"
+
+# Tab mode: t for new tab, shift for the rest so they don't hit the pane keys
+new_tab = "prefix+t"
+rename_tab = "prefix+shift+t"
+close_tab = "prefix+shift+x"
+switch_tab = ["prefix+1..9", "alt+1..9"]
+previous_tab = ["prefix+[", "ctrl+alt+["]
+next_tab = ["prefix+]", "ctrl+alt+]"]
+# Alt i / Alt o
+move_tab_previous = "alt+i"
+move_tab_next = "alt+o"
+
+# Sessions -> workspaces. o opens the picker like zellij's session manager
+workspace_picker = ["prefix+o", "prefix+w"]
+new_workspace = "prefix+shift+n"
+rename_workspace = "prefix+shift+w"
+close_workspace = "prefix+shift+d"
+previous_workspace = "ctrl+alt+p"
+next_workspace = "ctrl+alt+n"
+switch_workspace = ["prefix+shift+1..9", "alt+shift+1..9"]
+
+# Agents - no zellij equivalent
+previous_agent = "alt+shift+up"
+next_agent = "alt+shift+down"
+focus_agent = "prefix+alt+1..9"
+# Ctrl g g; ctrl+alt is free in Alacritty and Hyprland here (except ctrl+alt+space / ctrl+alt+c)
+goto = ["prefix+g", "ctrl+alt+g"]
+
+# MoveFocusOrTab - see focus_pane_* above
+[[keys.command]]
+key = "alt+h"
+type = "shell"
+command = "herdr-focus-or-next left"
+description = "focus pane left, or previous tab at the edge"
+
+[[keys.command]]
+key = "alt+left"
+type = "shell"
+command = "herdr-focus-or-next left"
+description = "focus pane left, or previous tab at the edge"
+
+[[keys.command]]
+key = "alt+l"
+type = "shell"
+command = "herdr-focus-or-next right"
+description = "focus pane right, or next tab at the edge"
+
+[[keys.command]]
+key = "alt+right"
+type = "shell"
+command = "herdr-focus-or-next right"
+description = "focus pane right, or next tab at the edge"
+
+[[keys.command]]
+key = "alt+k"
+type = "shell"
+command = "herdr-focus-or-next up"
+description = "focus pane up, or previous workspace at the edge"
+
+[[keys.command]]
+key = "alt+up"
+type = "shell"
+command = "herdr-focus-or-next up"
+description = "focus pane up, or previous workspace at the edge"
+
+[[keys.command]]
+key = "alt+j"
+type = "shell"
+command = "herdr-focus-or-next down"
+description = "focus pane down, or next workspace at the edge"
+
+[[keys.command]]
+key = "alt+down"
+type = "shell"
+command = "herdr-focus-or-next down"
+description = "focus pane down, or next workspace at the edge"
+
+# zellij's move mode (Ctrl g m, then hjkl): swap with the neighbor in that
+# direction, or at the edge re-dock beside/under the neighbor (herdr-move-pane).
+# Focus stays on the moved pane, so repeating the key keeps pushing it along
+[[keys.command]]
+key = "prefix+shift+h"
+type = "shell"
+command = "herdr-move-pane left"
+description = "move pane left"
+
+[[keys.command]]
+key = "alt+shift+h"
+type = "shell"
+command = "herdr-move-pane left"
+description = "move pane left"
+
+[[keys.command]]
+key = "prefix+shift+j"
+type = "shell"
+command = "herdr-move-pane down"
+description = "move pane down"
+
+[[keys.command]]
+key = "alt+shift+j"
+type = "shell"
+command = "herdr-move-pane down"
+description = "move pane down"
+
+[[keys.command]]
+key = "prefix+shift+k"
+type = "shell"
+command = "herdr-move-pane up"
+description = "move pane up"
+
+[[keys.command]]
+key = "alt+shift+k"
+type = "shell"
+command = "herdr-move-pane up"
+description = "move pane up"
+
+[[keys.command]]
+key = "prefix+shift+l"
+type = "shell"
+command = "herdr-move-pane right"
+description = "move pane right"
+
+[[keys.command]]
+key = "alt+shift+l"
+type = "shell"
+command = "herdr-move-pane right"
+description = "move pane right"
+
+# Alt f toggled floating panes; herdr's closest is a popup, closed by exiting the shell
+[[keys.command]]
+key = "alt+f"
+type = "popup"
+command = "exec \"${SHELL:-sh}\""
+description = "scratch terminal"
+width = "80%"
+height = "80%"
+
+[[keys.command]]
+key = "prefix+alt+g"
+type = "popup"
+command = "lazygit"
+description = "lazygit"
+width = "90%"
+height = "90%"
+
+[[keys.command]]
+key = "prefix+alt+d"
+type = "popup"
+command = "lazydocker"
+description = "lazydocker"
+width = "90%"
+height = "90%"
+
+[[keys.command]]
+key = "prefix+alt+t"
+type = "popup"
+command = "btop"
+description = "btop"
+width = "90%"
+height = "90%"
+
+[ui]
+accent = "blue"
+
+# tmux drew single-line dividers between adjacent panes and no outer frame
+pane_gaps = false
+pane_outer_borders = false
+
+# tmux had no scrollbar column beside its panes
+pane_scrollbars = false
+
+# kill-window and kill-session never asked
+confirm_close = false
+
+# automatic-rename gave windows a name without prompting
+prompt_new_tab_name = false
+
+# set -g mouse on
+mouse_capture = true
+
+# status-right had the zoom flag followed by #h
+tab_bar_right = [{ type = "zoom" }, { type = "hostname" }]
+
+# set -g set-titles on / set -g set-titles-string '#h:#W', where tmux's #W was
+# the basename of the pane cwd. This is what Hyprland shows in the group bar,
+# and it resolves on the server so remote sessions name the remote host.
+window_title = "{hostname}: {workspace}"
+
+status_indicators = "symbols"
+[ui.sound]
+enabled = false
+
+[ui.toast]
+delivery = "herdr"

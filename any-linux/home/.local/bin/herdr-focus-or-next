@@ -1,0 +1,59 @@
+#!/bin/bash
+# zellij's MoveFocusOrTab for herdr, extended to workspaces: focus the pane in
+# the given direction, or at the edge move on - left/right to the previous/next
+# tab, up/down to the previous/next workspace (both wrap) - landing on the pane
+# nearest the side you came from. Bound in ~/.config/herdr/config.toml as a
+# type = "shell" command, which provides the HERDR_* variables used here.
+
+set -euo pipefail
+
+usage="usage: herdr-focus-or-next left|right|up|down"
+dir=${1:?$usage}
+case "$dir" in
+    left) back=right step=-1 ;;
+    right) back=left step=1 ;;
+    up) back=down step=-1 ;;
+    down) back=up step=1 ;;
+    *) echo "$usage" >&2; exit 2 ;;
+esac
+
+herdr=${HERDR_BIN_PATH:-herdr}
+
+focus() { "$herdr" pane focus --pane "$1" --direction "$2" 2>/dev/null; }
+
+result=$(focus "$HERDR_ACTIVE_PANE_ID" "$dir")
+[[ $(jq -r '.result.focus.changed' <<<"$result") == true ]] && exit 0
+
+if [[ $dir == left || $dir == right ]]; then
+    mapfile -t ids < <("$herdr" tab list --workspace "$HERDR_ACTIVE_WORKSPACE_ID" 2>/dev/null |
+        jq -r '.result.tabs[].tab_id')
+    current=$HERDR_ACTIVE_TAB_ID
+else
+    mapfile -t ids < <("$herdr" workspace list 2>/dev/null | jq -r '.result.workspaces[].workspace_id')
+    current=$HERDR_ACTIVE_WORKSPACE_ID
+fi
+((${#ids[@]} > 1)) || exit 0
+
+for i in "${!ids[@]}"; do
+    [[ ${ids[i]} == "$current" ]] && break
+done
+target=${ids[(i + step + ${#ids[@]}) % ${#ids[@]}]}
+
+if [[ $dir == left || $dir == right ]]; then
+    "$herdr" tab focus "$target" >/dev/null 2>&1
+    workspace=$HERDR_ACTIVE_WORKSPACE_ID
+else
+    "$herdr" workspace focus "$target" >/dev/null 2>&1
+    workspace=$target
+fi
+
+pane=$("$herdr" pane list --workspace "$workspace" 2>/dev/null |
+    jq -r '.result.panes[] | select(.focused) | .pane_id' | head -n1)
+[[ -n $pane ]] || exit 0
+
+# Walk to the edge we entered from; the bound only guards against a runaway loop
+for _ in {1..16}; do
+    result=$(focus "$pane" "$back")
+    [[ $(jq -r '.result.focus.changed' <<<"$result") == true ]] || break
+    pane=$(jq -r '.result.focus.focused_pane_id' <<<"$result")
+done

@@ -1,0 +1,70 @@
+#!/bin/bash
+# Herdr keybindings cheatsheet (curated; mirrors ~/.config/herdr/config.toml).
+# For the live list inside herdr itself, use Ctrl+g ?.
+
+set -euo pipefail
+
+monitor_height=$(hyprctl monitors -j | jq -r '.[] | select(.focused == true) | .height')
+menu_height=$((monitor_height * 60 / 100))
+
+cat <<'EOF' | omarchy-menu-select 'Herdr' -- --width 800 --height "$menu_height"
+─── Prefix is Ctrl+g, then one key ─────────────────────────
+Ctrl+g ?                            → All active bindings (live)
+Ctrl+g g   or   Ctrl+Alt+g          → Goto picker (any agent / terminal)
+Ctrl+g q                            → Detach (everything keeps running)
+Ctrl+g Shift+r                      → Reload config
+Ctrl+g ,                            → Settings
+
+─── Direct (no prefix) ─────────────────────────────────────
+Alt+h / Alt+j / Alt+k / Alt+l       → Focus pane (also Alt+arrows)
+Alt+h / Alt+l at the edge           → Previous / next tab (wraps)
+Alt+k / Alt+j at the edge           → Previous / next workspace (wraps)
+Alt+Shift+h / j / k / l             → Move pane (swap; at the edge, stack / put beside)
+Alt+n                               → New pane (right)
+Alt+f                               → Scratch shell popup (exit to close)
+Alt+1..9                            → Jump to tab 1..9
+Alt+i / Alt+o                       → Move tab left / right
+Ctrl+Alt+[ / Ctrl+Alt+]             → Previous / next tab
+Ctrl+Alt+p / Ctrl+Alt+n             → Previous / next workspace
+Alt+Shift+1..9                      → Jump to workspace 1..9
+Alt+Shift+↑ / Alt+Shift+↓           → Previous / next agent
+Ctrl+Alt+Shift+arrows               → Resize pane
+
+─── Panes (Ctrl+g …) ───────────────────────────────────────
+h / j / k / l   or   arrows         → Focus left / down / up / right
+n / d                               → New pane right / down
+x                                   → Close pane
+f   or   z                          → Toggle fullscreen
+c                                   → Rename pane
+Shift+h / j / k / l                 → Move pane (swap; at the edge, stack / put beside)
+Tab                                 → Cycle panes
+r                                   → Resize mode (hjkl / arrows, Esc exits)
+
+─── Tabs (Ctrl+g …) ────────────────────────────────────────
+t                                   → New tab
+Shift+t                             → Rename tab
+Shift+x                             → Close tab
+[ / ]                               → Previous / next tab
+1..9                                → Jump to tab 1..9
+
+─── Workspaces (Ctrl+g …) ──────────────────────────────────
+o   or   w                          → Workspace picker
+Shift+n                             → New workspace
+Shift+w                             → Rename workspace
+Shift+d                             → Close workspace
+Shift+g                             → New git worktree workspace
+Shift+1..9                          → Jump to workspace 1..9
+Alt+1..9                            → Focus agent 1..9
+b                                   → Toggle sidebar
+
+─── Scroll / copy mode (Ctrl+g s) ──────────────────────────
+h / j / k / l, w / b / e            → Move
+Ctrl+u / Ctrl+d, PgUp / PgDn        → Half page / page
+/ / ?   then   n / N                → Search forward / back, repeat
+v   or   Space, then   y            → Select, copy
+q   or   Esc                        → Leave
+Ctrl+g e                            → Edit scrollback in $EDITOR
+
+─── Popups (Ctrl+g …) ──────────────────────────────────────
+Alt+g / Alt+d / Alt+t               → lazygit / lazydocker / btop
+EOF

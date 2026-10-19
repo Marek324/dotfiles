@@ -10,8 +10,8 @@ menu_height=$((monitor_height * 60 / 100))
 cat <<'EOF' | omarchy-menu-select 'Nvim' -- --width 800 --height "$menu_height"
 ─── Leader is <space>; localleader is <space> ─────────────
 
-─── Window navigation (cooperates with zellij) ─────────────
-Ctrl+h / Ctrl+j / Ctrl+k / Ctrl+l   → Focus split / fall through to zellij pane
+─── Window navigation (herdr panes are Alt+hjkl) ──────────
+Ctrl+h / Ctrl+j / Ctrl+k / Ctrl+l   → Focus split left / down / up / right
 
 ─── Search prefix <leader>s* (telescope) ───────────────────
 <leader>sf                          → Find files

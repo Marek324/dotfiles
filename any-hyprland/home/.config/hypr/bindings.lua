@@ -27,11 +27,11 @@ o.bind("SUPER + ALT + J", "Toggle window split", hl.dsp.layout("togglesplit"))
 o.bind("SUPER + ALT + L", "Toggle workspace layout", "omarchy-hyprland-workspace-layout-toggle")
 
 -- ─────────────────────────────────────────────────────────────────────────
--- Terminals: keep a plain (no-zellij) terminal on SUPER+ALT+RETURN, which is
+-- Terminals: keep a plain (no-herdr) terminal on SUPER+ALT+RETURN, which is
 -- Omarchy's Tmux slot. Re-home Omarchy's Tmux terminal to SUPER+SHIFT+ALT+RETURN.
 -- ─────────────────────────────────────────────────────────────────────────
 hl.unbind("SUPER + ALT + RETURN") -- was: Tmux
-o.bind("SUPER + ALT + RETURN", "Terminal (no zellij)",
+o.bind("SUPER + ALT + RETURN", "Terminal (no herdr)",
   o.launch('alacritty --working-directory "$(omarchy-cmd-terminal-cwd)" -e /usr/bin/zsh'))
 o.bind("SUPER + SHIFT + ALT + RETURN", "Terminal (tmux)", { omarchy = "terminal-tmux" })
 
