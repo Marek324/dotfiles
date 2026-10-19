@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# commit-msg hook: rejects AI attribution and subjects outside "type(scope)?: summary".
+# Installed by ~/.claude/skills/git-commit/scripts/install.sh; git passes the message file as $1.
+set -euo pipefail
+
+file="$1"
+# The message as committed: without comment lines and the diff `git commit -v` appends.
+message="$(sed '/^# ------------------------ >8 ------------------------$/,$d; /^#/d' "$file")"
+subject="$(printf '%s\n' "$message" | sed -n '/[^[:space:]]/{p;q;}')"
+errors=()
+
+attribution='co-authored-by:.*(claude|anthropic|noreply@anthropic\.com|copilot|chatgpt|openai|gemini|cursor)|generated (with|by) .*(claude|ai\b|chatgpt|copilot)|claude\.com/claude-code|🤖'
+if printf '%s\n' "$message" | grep -Eiq "$attribution"; then
+    errors+=("AI attribution is not allowed (Co-Authored-By: Claude, 'Generated with Claude Code', 🤖):")
+    while IFS= read -r line; do errors+=("    $line"); done < <(printf '%s\n' "$message" | grep -Ei "$attribution")
+fi
+
+types='feat|fix|chore|data|docs|refactor|test|build|perf|style|ci|revert'
+# Messages git writes itself pass unchanged.
+if ! printf '%s' "$subject" | grep -Eq '^(Merge |Revert "|fixup! |squash! |amend! )'; then
+    if ! printf '%s' "$subject" | grep -Eq "^($types)(\([a-z0-9._/-]+\))?!?: [^ ]"; then
+        errors+=("Subject must be 'type: summary' or 'type(scope): summary', type one of: ${types//|/, }")
+        errors+=("    got: $subject")
+    elif printf '%s' "$subject" | grep -Eq "^[a-z]+(\([^)]*\))?!?: [A-Z][a-z]"; then
+        errors+=("Summary starts lowercase, like the rest of the history ('fix: stop ...', not 'fix: Stop ...')")
+    fi
+    if [ "${#subject}" -gt 72 ]; then
+        errors+=("Subject is ${#subject} characters; keep it at 72 or less")
+    fi
+fi
+
+if [ "${#errors[@]}" -gt 0 ]; then
+    echo "commit-msg: commit rejected" >&2
+    printf '  %s\n' "${errors[@]}" >&2
+    exit 1
+fi

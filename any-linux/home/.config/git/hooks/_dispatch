@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Global git hooks, enabled by core.hooksPath in ~/.config/git/config. With core.hooksPath set,
+# git no longer runs a repository's own .git/hooks, so every hook name in this directory is a
+# link to this script, which runs the repository's hook of the same name itself. commit-msg
+# then also runs the git-commit skill's check, so its rules hold for every agent and repo.
+set -euo pipefail
+
+name=$(basename "$0")
+hooks="$(git rev-parse --path-format=absolute --git-common-dir)/hooks"
+local_hook="$hooks/$name"
+
+if [[ $name != commit-msg ]]; then
+    [[ -x $local_hook ]] && exec "$local_hook" "$@"
+    exit 0
+fi
+
+# A per-repo install of the skill's hook would run the same check a second time; run only the
+# hook it wraps (commit-msg.local), if any
+if [[ -x $local_hook ]] && grep -q 'git-commit/scripts/install.sh' "$local_hook"; then
+    local_hook="$hooks/commit-msg.local"
+fi
+[[ -x $local_hook ]] && "$local_hook" "$@"
+exec "$HOME/.claude/skills/git-commit/scripts/commit-msg" "$@"

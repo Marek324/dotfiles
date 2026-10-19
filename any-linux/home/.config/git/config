@@ -16,6 +16,8 @@
 	algorithm = histogram    # Clearer diffs on moved/edited lines
 	colorMoved = plain       # Highlight moved blocks in diffs
 	mnemonicPrefix = true    # More intuitive refs in diff output
+[core]
+	hooksPath = ~/.config/git/hooks  # Global hooks; they still run each repo's own .git/hooks
 [commit]
 	verbose = true           # Include diff comment in commit message template
 [column]
