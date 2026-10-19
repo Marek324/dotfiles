@@ -1,0 +1,8 @@
+[Unit]
+Description=Sync e-INFRA CZ model list into opencode config
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/einfra-models-sync

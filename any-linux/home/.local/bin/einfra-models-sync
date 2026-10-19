@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Sync the e-INFRA CZ model list (llm.ai.e-infra.cz) into opencode's litellm provider.
+# Keeps display names of models that still exist, generates names for new ones,
+# drops models the API no longer serves. Skips embeddings/rerankers/whisper.
+set -euo pipefail
+
+CONFIG="${EINFRA_OPENCODE_CONFIG:-$HOME/dotfiles/any-linux/home/.config/opencode/opencode.json}"
+BASE_URL="https://llm.ai.e-infra.cz/v1"
+EXCLUDE='embed|-e5-|rerank|whisper|^all-proxy-models$'
+
+if [[ -z "${EINFRA_API_KEY:-}" && -f "$HOME/.env" ]]; then
+  EINFRA_API_KEY=$(grep -E '^EINFRA_API_KEY=' "$HOME/.env" | tail -1 | cut -d= -f2- | tr -d '"'"'")
+fi
+: "${EINFRA_API_KEY:?EINFRA_API_KEY not set (and not found in ~/.env)}"
+
+ids=$(curl -fsS --max-time 30 "$BASE_URL/models" -H "Authorization: Bearer $EINFRA_API_KEY" |
+  jq -r '.data[].id' | grep -Ev "$EXCLUDE" | sort -u)
+[[ -n "$ids" ]] || { echo "empty model list from API, not touching config" >&2; exit 1; }
+
+tmp=$(mktemp "${CONFIG}.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+
+jq --indent 2 --argjson ids "$(jq -Rn '[inputs]' <<<"$ids")" '
+  def word:
+    if . == "deepseek" then "DeepSeek"
+    elif test("^(glm|gpt|oss|nrp|llm)$") or test("^[0-9]+b$") then ascii_upcase
+    else (.[:1] | ascii_upcase) + .[1:] end;
+  def pretty:
+    (split("-") | map(word) | join(" ")) + (if test("[0-9]") then "" else " (alias)" end);
+  .provider.litellm.models as $old
+  | .provider.litellm.models = ($ids | map({key: ., value: ($old[.] // {name: pretty})}) | from_entries)
+' "$CONFIG" >"$tmp"
+
+# purge models the API no longer serves from opencode's recent/favorite/variant state
+# (also drops entries of the retired "einfra" provider, which now lives under "litellm")
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/opencode/model.json"
+if [[ -f $STATE ]]; then
+  stmp=$(mktemp "${STATE}.XXXXXX")
+  jq --indent 2 --argjson ids "$(jq -Rn '[inputs]' <<<"$ids")" '
+    def live($p; $m): ($p != "litellm" and $p != "einfra") or ($p == "litellm" and ($ids | index($m)));
+    (.recent, .favorite) |= (if . then map(select(live(.providerID; .modelID))) else . end)
+    | .variant |= (if . then with_entries(select(.key | split("/") as [$p, $m] | live($p; $m))) else . end)
+  ' "$STATE" >"$stmp"
+  if ! cmp -s "$stmp" "$STATE"; then
+    purged=$(diff <(jq -r '[.recent[]?, .favorite[]?] | .[] | "\(.providerID)/\(.modelID)"' "$STATE"; jq -r '.variant // {} | keys[]' "$STATE") \
+                  <(jq -r '[.recent[]?, .favorite[]?] | .[] | "\(.providerID)/\(.modelID)"' "$stmp"; jq -r '.variant // {} | keys[]' "$stmp") |
+             grep '^<' | cut -c3- | sort -u | paste -sd' ' || true)
+    cat "$stmp" >"$STATE"
+    echo "$(date -Is) purged from opencode state: $purged"
+  fi
+  rm -f "$stmp"
+fi
+
+if cmp -s "$tmp" "$CONFIG"; then
+  echo "$(date -Is) no changes"
+  exit 0
+fi
+
+added=$(comm -13 <(jq -r '.provider.litellm.models | keys[]' "$CONFIG" | sort) - <<<"$ids" | paste -sd' ')
+removed=$(comm -23 <(jq -r '.provider.litellm.models | keys[]' "$CONFIG" | sort) - <<<"$ids" | paste -sd' ')
+cat "$tmp" >"$CONFIG" # write through, keeps the ~/.config symlink and file perms intact
+echo "$(date -Is) updated: +[${added}] -[${removed}]"
+command -v notify-send >/dev/null && notify-send "e-INFRA models updated" "added: ${added:-none}
+removed: ${removed:-none}" || true

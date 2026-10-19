@@ -1,0 +1,390 @@
+#!/usr/bin/env bash
+# ew — e-INFRA workers: opencode agents on e-INFRA models, each in its own git worktree.
+#
+#   ew                               status of all workers for this repo
+#   ew <name> <model> <task>         start a new worker (task = file path or text)
+#   ew <name> <task>                 continue the worker's session with new instructions
+#   ew <name> --log [N]              last N lines (default 60) of the readable transcript
+#   ew <name> --stop                 kill a running worker (and anything it spawned)
+#   ew <name> --sh '<cmd>'           run a command inside the worker's sandbox (verify its work)
+#   ew <name> --finish               merge ew/<name> into the repo's current branch, remove worker
+#   ew <name> --delete [--force]     remove worker without merging (--force if unmerged commits)
+#   ew --dry-run [name]              print the rules, permissions and sandbox a worker would get
+#
+# Worktrees + state live in ~/.cache/ew/<repo>-<hash>/ (outside the repo, so parent-dir
+# tooling can't catch them). Workers get: an enforced git/sudo deny list, private $TMPDIR,
+# their own port range ($EW_PORT..+9), a systemd scope that is killed when they end, and an
+# idle watchdog, all inside a bubblewrap sandbox (FS read-only except worktree/.git/caches,
+# secrets hidden, clean env). Report exit codes: 0 done, 3 partial/blocked/refused, 4 no commits.
+# Env: EW_TIMEOUT (45m), EW_IDLE (300 s with no output/network/CPU => kill), EW_TAIL (25 report lines),
+#      EW_RETRIES (2 auto-resumes of a hung worker), EW_OUTAGE_WAIT (1800 s to wait out API outages), EW_MAX (4 concurrent workers, all repos — e-INFRA key limit is 4 parallel requests),
+#      EW_NOSANDBOX=1 (skip bwrap), EW_OPENCODE (opencode binary override).
+set -uo pipefail
+# run from a private copy: bash reads scripts lazily, so editing ew while workers run would
+# make the running instances execute whatever bytes are now at their old file offset
+if [[ -z ${EW_RUNNING_COPY:-} ]]; then
+  _copy=$(mktemp "${TMPDIR:-/tmp}/ew.XXXXXX"); cp "$0" "$_copy"
+  EW_RUNNING_COPY=$_copy exec bash "$_copy" "$@"
+fi
+trap 'rm -f "$EW_RUNNING_COPY"' EXIT
+
+die() { echo "ew: $*" >&2; exit 1; }
+usage() { sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+
+[[ ${1:-} == -h || ${1:-} == --help ]] && usage
+common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || die "not in a git repo"
+root=$(dirname "$common")
+home="${XDG_CACHE_HOME:-$HOME/.cache}/ew/$(basename "$root")-$(echo -n "$root" | md5sum | cut -c1-6)"
+
+ewcache="${XDG_CACHE_HOME:-$HOME/.cache}/ew/_cache"   # shared toolchain caches for workers
+sd() { echo "$home/w/$1"; }            # per-worker state dir
+wtd() { echo "$home/wt/$1"; }          # per-worker worktree
+running() { local p; p=$(cat "$(sd "$1")/pid" 2>/dev/null) && kill -0 "$p" 2>/dev/null; }
+strip() { sed 's/\x1b\[[0-9;]*m//g'; }
+
+# readable transcript from opencode's JSON event stream
+render() {
+  jq -rR 'fromjson? |
+    if .type == "text" then (.part.text | sub("^\\s+"; ""))
+    elif .type == "tool_use" then
+      "→ \(.part.tool) \(.part.state.input | if has("command") then .command elif has("filePath") then .filePath else tostring end | tostring | .[0:200])"
+      + (if .part.state.status == "error" then "\n  ✗ \(.part.state.error | tostring | .[0:300])"
+         else "\n  " + (.part.state.output // "" | tostring | .[0:400] | gsub("\n"; "\n  ")) end)
+    elif .type == "error" then "!! ERROR \(.error | tostring | .[0:500])"
+    else empty end' "$1" 2>/dev/null
+}
+
+status() {
+  shopt -s nullglob
+  local d n any=0
+  printf '%-12s %-28s %-8s %-7s %-7s %-22s %s\n' WORKER MODEL STATE SILENT COMMITS "TOKENS in/out/cached" RESULT
+  for d in "$home"/w/*/; do
+    any=1; n=$(basename "$d")
+    local st model ev age commits result
+    model=$(cat "$d/model" 2>/dev/null)
+    st=$(cat "$d/state" 2>/dev/null || echo "?")
+    if [[ $st == queued ]]; then kill -0 "$(cat "$d/qpid" 2>/dev/null)" 2>/dev/null || st="dead?"
+    elif [[ $st == running ]] && ! running "$n"; then st="dead?"; fi
+    ev="$d/events.jsonl"
+    [[ -f $ev ]] && age="$(( $(date +%s) - $(stat -c %Y "$ev") ))s" || age=-
+    commits=$(git -C "$root" rev-list --count "$(cat "$d/base")..ew/$n" 2>/dev/null || echo "?")
+    result=$(head -c 50 "$d/result" 2>/dev/null)
+    local tok=-
+    [[ -f $ev ]] && tok=$(jq -cR 'fromjson? | select(.type == "step_finish") | .part.tokens' "$ev" | jq -rs '
+      def h: if . >= 1000000 then "\(. / 100000 | floor / 10)M" elif . >= 1000 then "\(. / 1000 | floor)k" else tostring end;
+      "\(map(.input // 0) | add // 0 | h)/\(map((.output // 0) + (.reasoning // 0)) | add // 0 | h)/\(map(.cache.read // 0) | add // 0 | h)"')
+    printf '%-12s %-28s %-8s %-7s %-7s %-22s %s\n' "$n" "$model" "$st" "$age" "$commits" "$tok" "$result"
+  done
+  (( any )) || echo "(no workers for $root)"
+}
+
+write_config() {  # $1 name
+  local d wt tmp port
+  d=$(sd "$1"); wt=$(wtd "$1"); tmp="$d/tmp"; port=$(cat "$d/port")
+  cat >"$d/rules.md" <<EOF
+# Rules for this session (ew worker "$1")
+
+You are a non-interactive worker agent. Nobody will answer questions — finish the task on your own.
+
+## Environment
+- Working directory: $wt — a git worktree on branch \`ew/$1\`. Everything you need is inside it; paths outside it are blocked. Use relative paths.
+- Temp files: use \$TMPDIR ($tmp), never /tmp.
+- Ports: other workers run in parallel. If you start any server, use ONLY ports $port-$((port + 9)) (\$EW_PORT=$port) — never default ports like 3000, 5173, 8000. If a spec names a port, keep it as the app default but test on your own port.
+- Stop every server/background process you start before you finish (kill its PID).
+- Python: use uv. New project: \`uv init --no-workspace <dir>\` (never plain \`uv init\`). Run things with \`uv run\`.
+- JS: npm/bun inside the project directory only. No global installs, no sudo, no system packages. If a tool is missing, work around it and mention it in your report.
+
+## Git
+- Allowed: git status, diff, log, show, add, commit, restore, mv, rm. Everything else (push, reset, checkout, switch, branch, merge, rebase, stash, clean, worktree, config…) is blocked.
+- Commit your work before finishing. Never leave uncommitted changes.
+
+## When a tool call is rejected or something fails
+- A rejected call is policy, not a transient error: do NOT retry it and do NOT give up. Find another way that stays inside the working directory.
+- If the task is truly impossible, write the reason into your report, commit what you have, and end with \`BLOCKED: <reason>\`.
+
+## Finishing
+- Verify your work (run tests, start it, curl it) before reporting.
+- Final message: what you did, how you verified it, open issues — max 15 lines. Last line exactly one of:
+  \`STATUS: done\` | \`STATUS: partial — <what is missing>\` | \`BLOCKED: <reason>\`
+EOF
+  jq -n --arg rules "$d/rules.md" --arg tmp "$tmp/**" '{
+    "$schema": "https://opencode.ai/config.json",
+    instructions: [$rules],
+    permission: {
+      external_directory: {"*": "deny", ($tmp): "allow"},
+      webfetch: "allow",
+      bash: ({"*": "allow"} + ([
+        "git push*", "git pull*", "git reset*", "git checkout*", "git switch*", "git branch*",
+        "git merge*", "git rebase*", "git stash*", "git clean*", "git worktree*", "git remote*",
+        "git config*", "git tag*", "git update-ref*", "git filter-branch*", "git gc*", "git reflog*",
+        "sudo *", "su *", "pacman *", "yay *", "rm -rf /*", "rm -rf ~*", "rm -rf $HOME*",
+        "npm install -g*", "npm i -g*", "pip install*", "systemctl *", "kill -9 -1*", "pkill *", "killall *"
+      ] | map({(.): "deny"}) | add))
+    }
+  }' >"$d/opencode.json"
+}
+
+# bubblewrap sandbox: whole FS read-only, secrets hidden, only the worktree, the repo's .git
+# (commits), the worker's tmp and tool caches writable. $1 name. Prints NUL-separated args.
+sandbox_args() {
+  local d wt p h=$HOME
+  d=$(sd "$1"); wt=$(wtd "$1")
+  mkdir -p "$ewcache"/{cargo,m2,gradle,nuget,dotnet}
+  local a=(bwrap --ro-bind / / --dev /dev --proc /proc --tmpfs /tmp --tmpfs "/run/user/$(id -u)"
+    --unshare-pid --unshare-ipc --unshare-uts --unshare-cgroup-try --die-with-parent --new-session)
+  for p in "$h/.ssh" "$h/.gnupg" "$h/.aws" "$h/.docker" "$h/.kube" "$h/.claude" "$h/.password-store" \
+           "$h/.local/share/keyrings" "$h/.mozilla" "$h/.pki" "$h/.config"; do
+    [[ -d $p ]] && a+=(--tmpfs "$p")
+  done
+  for p in "$h/.env" "$h/.netrc" "$h/.claude.json" "$h/.git-credentials"; do
+    [[ -f $p ]] && a+=(--ro-bind /dev/null "$p")
+  done
+  for p in "$h/.config/git" "$h/.config/mise" "$h/.config/opencode"; do   # re-expose what tools need
+    [[ -e $p ]] && a+=(--ro-bind "$p" "$p")
+  done
+  for p in "$wt" "$common" "$d/tmp" "$ewcache" "$h/.cache/uv" "$h/.local/share/uv" "$h/.npm" "$h/.bun" \
+           "$h/.cache/opencode" "$h/.local/share/opencode" "$h/.local/state/opencode" \
+           "$h/.local/state/mise" "$h/.cache/mise"; do
+    [[ -e $p ]] && a+=(--bind "$p" "$p")
+  done
+  # .git is writable for objects/commits, but everything that could move other branches or
+  # run code outside the sandbox later (hooks, config) is read-only; only ew/* refs are writable
+  mkdir -p "$common/refs/heads/ew" "$common/hooks"
+  for p in config hooks info HEAD packed-refs refs worktrees; do
+    [[ -e $common/$p ]] && a+=(--ro-bind "$common/$p" "$common/$p")
+  done
+  a+=(--bind "$common/refs/heads/ew" "$common/refs/heads/ew" --bind "$common/worktrees/$1" "$common/worktrees/$1")
+  a+=(--chdir "$wt" --)
+  printf '%s\0' "${a[@]}"
+}
+
+run_worker() {  # $1 name, $2 prompt
+  local n=$1 prompt=$2 d wt model sid unit start rc pid
+  d=$(sd "$n"); wt=$(wtd "$n"); model=$(cat "$d/model"); sid=$(cat "$d/session" 2>/dev/null || true)
+  write_config "$n"
+  # the real binary: ~/.local/bin/opencode is a mise wrapper that rewrites global mise config
+  local oc=${EW_OPENCODE:-}
+  [[ -n $oc ]] || oc=$(mise which opencode 2>/dev/null) || oc=$(command -v opencode)
+  local args=("$oc" run --format json -m "litellm/$model" --dir "$wt")
+  if [[ -n $sid ]]; then args+=(-s "$sid"); else args+=(--title "ew:$n"); fi
+  unit="ew-$(basename "$home")-$n-$(date +%s).scope"
+  echo "$unit" >"$d/unit"; rm -f "$d/result"
+  local ev="$d/events.jsonl" before=0
+  touch "$ev"; before=$(wc -l <"$ev")
+  git -C "$wt" rev-parse HEAD >"$d/run_base"
+
+  # e-INFRA allows 4 parallel requests per API key (429 beyond that); each worker keeps
+  # one request in flight, so cap concurrent workers globally (all repos) and queue the rest
+  echo queued >"$d/state"; echo $$ >"$d/qpid"
+  local slots="${XDG_CACHE_HOME:-$HOME/.cache}/ew/.slots.lock" waited=0
+  while :; do
+    local busy=0 f
+    exec 9>"$slots"; flock 9
+    for f in "${XDG_CACHE_HOME:-$HOME/.cache}"/ew/*/w/*/pid; do
+      [[ -f $f ]] && kill -0 "$(cat "$f")" 2>/dev/null && busy=$((busy + 1))
+    done
+    if (( busy < ${EW_MAX:-4} )); then echo $$ >"$d/pid"; rm -f "$d/qpid"; flock -u 9; break; fi
+    flock -u 9
+    (( waited == 0 )) && echo "ew: $n queued — ${EW_MAX:-4} workers already running" >&2
+    sleep 15; waited=$((waited + 15))
+  done
+  echo running >"$d/state"
+
+  start=$(date +%s)
+  local launcher=() box=()
+  command -v systemd-run >/dev/null && launcher=(systemd-run --user --scope --quiet --collect --unit="$unit" --)
+  if [[ ${EW_NOSANDBOX:-} != 1 ]] && command -v bwrap >/dev/null; then
+    mapfile -d '' box < <(sandbox_args "$n")
+  else
+    echo "ew: WARNING running $n without sandbox" >&2
+  fi
+  # clean environment: nothing from the caller's shell (tokens, keys) reaches the worker
+  ( cd "$wt" && exec "${launcher[@]}" env -i HOME="$HOME" USER="$USER" LOGNAME="$USER" PATH="$PATH" \
+      LANG="${LANG:-C.UTF-8}" TERM=dumb SHELL=/bin/bash TMPDIR="$d/tmp" EW_PORT="$(cat "$d/port")" \
+      OPENCODE_CONFIG="$d/opencode.json" CARGO_HOME="$ewcache/cargo" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" \
+      MAVEN_USER_HOME="$ewcache/m2" MAVEN_OPTS="-Dmaven.repo.local=$ewcache/m2/repository" \
+      GRADLE_USER_HOME="$ewcache/gradle" NUGET_PACKAGES="$ewcache/nuget" DOTNET_CLI_HOME="$ewcache/dotnet" \
+      DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 \
+      GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=gc.auto GIT_CONFIG_VALUE_0=0 \
+      GIT_CONFIG_KEY_1=maintenance.auto GIT_CONFIG_VALUE_1=false "${box[@]}" \
+      timeout "${EW_TIMEOUT:-45m}" "${args[@]}" "$prompt" ) >>"$ev" 2>>"$d/stderr.log" &
+  pid=$!; echo "$pid" >"$d/pid"
+  # watchdog. opencode prints nothing while a response streams or a tool runs, so "no output"
+  # alone can't tell hung from busy. Alive = new events, OR bytes arriving on the worker's TCP
+  # connections (tokens streaming), OR the worker's process tree burning >5% CPU (a tool running).
+  # A hung request has no connection and ~1% CPU.
+  local idle_since last_ev last_cpu=0 last_rx=0 now cg cpu rx
+  idle_since=$(date +%s); last_ev=$(stat -c %Y "$ev")
+  while kill -0 "$pid" 2>/dev/null; do
+    sleep 10; now=$(date +%s)
+    cg=$(systemctl --user show -p ControlGroup --value "$unit" 2>/dev/null)
+    cpu=0; rx=0
+    if [[ -n $cg && -d /sys/fs/cgroup$cg ]]; then
+      cpu=$(awk '/^usage_usec/ {print $2}' "/sys/fs/cgroup$cg/cpu.stat")
+      local pids; pids=$(paste -sd'|' "/sys/fs/cgroup$cg/cgroup.procs")
+      rx=$(ss -tinpH state established 2>/dev/null | awk -v re="pid=(${pids:-x})," '
+        $0 ~ re { f = 1; next }
+        f { if (match($0, /bytes_received:[0-9]+/)) s += substr($0, RSTART + 15, RLENGTH - 15); f = 0 }
+        END { print s + 0 }')
+    fi
+    if (( $(stat -c %Y "$ev") > last_ev || rx > last_rx || cpu - last_cpu > 500000 )); then
+      idle_since=$now
+    fi
+    last_ev=$(stat -c %Y "$ev"); last_cpu=$cpu; last_rx=$rx
+    if (( now - idle_since > ${EW_IDLE:-300} )); then
+      echo "{\"type\":\"error\",\"error\":\"ew: hung — no output, network or CPU activity for ${EW_IDLE:-300}s, killed\"}" >>"$ev"
+      echo 1 >"$d/hung"; systemctl --user stop "$unit" 2>/dev/null; kill "$pid" 2>/dev/null
+    fi
+  done
+  wait "$pid"; rc=$?
+  systemctl --user stop "$unit" 2>/dev/null      # kill leftover servers/background jobs
+  rm -f "$d/pid"
+  local secs=$(( $(date +%s) - start ))
+
+  if [[ -z $sid ]]; then                           # remember session for continuation
+    sid=$(jq -rR 'fromjson? | .sessionID // empty' "$ev" | head -1)
+    [[ -n $sid ]] && echo "$sid" >"$d/session"
+  fi
+
+  local newev; newev=$(tail -n +"$((before + 1))" "$ev")
+
+  render <(printf '%s\n' "$newev") >>"$d/transcript.log"
+  local final denied tokens
+  final=$(printf '%s\n' "$newev" | jq -rR 'fromjson? | select(.type == "text") | .part.text' | awk 'NF' | tail -n "${EW_TAIL:-25}")
+  denied=$(printf '%s\n' "$newev" | jq -rR 'fromjson? | select(.type == "tool_use" and .part.state.status == "error" and (.part.state.error | tostring | test("rule which prevents|rejected permission"))) | .part.state.input | tostring | .[0:120]')
+  tokens=$(printf '%s\n' "$newev" | jq -cR 'fromjson? | select(.type == "step_finish") | .part.tokens' |
+    jq -rs '"\(map(.input // 0) | add // 0) in / \(map((.output // 0) + (.reasoning // 0)) | add // 0) out / \(map(.cache.read // 0) | add // 0) cache-read"')
+
+  if [[ -n "$(git -C "$wt" status --porcelain)" ]]; then
+    git -C "$wt" add -A && git -C "$wt" commit -qm "$n: uncommitted worker changes ($model)"
+  fi
+  local rb ncommits statusline
+  rb=$(cat "$d/run_base")
+  ncommits=$(git -C "$wt" rev-list --count "$rb..HEAD")
+  statusline=$(printf '%s\n' "$final" | grep -E '^(STATUS:|BLOCKED:)' | tail -1)
+
+  # API outage (5xx / can't connect / rate limit) that opencode gave up on => caller may wait + resume
+  rm -f "$d/apierr"
+  if (( rc != 0 && rc != 124 )) && [[ ! -f $d/hung ]] && printf '%s\n' "$newev" | tail -3 |
+      grep -qE '"APIError"|InternalServerError|ServiceUnavailable|Bad Gateway|Cannot connect|Rate limit|APIConnectionError'; then
+    echo 1 >"$d/apierr"
+  fi
+  local result code=0
+  if (( rc == 124 )); then result="failed: timeout"; code=1
+  elif (( rc != 0 )); then result="failed: exit $rc"; code=1
+  elif [[ $statusline == BLOCKED:* ]]; then result="blocked"; code=3
+  elif [[ $statusline == "STATUS: partial"* ]]; then result="partial"; code=3
+  elif (( ncommits == 0 )); then result="no commits"; code=4
+  elif [[ -n $denied ]]; then result="done (with refused calls)"; code=3
+  else result="done"; fi
+  echo "${statusline:-$result}" >"$d/result"; echo "$result" >"$d/state"
+
+  echo "== ew $n | $model | $result | ${secs}s | $tokens | session ${sid:-?}"
+  echo "-- commits this run:"; git -C "$wt" log --oneline "$rb..HEAD" | head -10
+  echo "-- diffstat:"; git -C "$wt" diff --shortstat "$rb..HEAD"
+  [[ -n $denied ]] && { echo "!! refused tool calls:"; printf '%s\n' "$denied" | head -5; }
+  strip <"$d/stderr.log" 2>/dev/null | grep -v '^mise' | grep -iE 'error' | tail -3 | sed 's/^/!! stderr: /'
+  echo "-- final message:"; printf '%s\n' "$final"
+  echo "(full transcript: ew $n --log)"
+  return $code
+}
+
+# ---- dispatch ----
+[[ $# -eq 0 || ${1:-} == status ]] && { status; exit 0; }
+if [[ $1 == --dry-run ]]; then           # show what a worker would get, create nothing
+  home=$(mktemp -d); n=${2:-example}; mkdir -p "$home/w/$n/tmp"; echo 20010 >"$home/w/$n/port"
+  write_config "$n"
+  echo "===== rules.md (instructions)"; cat "$home/w/$n/rules.md"
+  echo; echo "===== opencode.json (permissions)"; cat "$home/w/$n/opencode.json"
+  echo; echo "===== sandbox"; sandbox_args "$n" | tr '\0' '\n' | paste -sd' ' | sed 's/ --/\n  --/g'
+  rm -rf "$home"; exit 0
+fi
+name=$1; shift
+[[ $name =~ ^[a-zA-Z0-9._-]+$ ]] || die "bad worker name '$name'"
+d=$(sd "$name"); wt=$(wtd "$name")
+
+case "${1:-}" in
+  --log)
+    [[ -f $d/transcript.log ]] || die "no transcript for $name"
+    tail -n "${2:-60}" "$d/transcript.log"; exit 0 ;;
+  --sh)                                  # run a command inside the worker's sandbox (e.g. to verify its work)
+    [[ -d $d && -d $wt ]] || die "no worker $name"
+    [[ -n ${2:-} ]] || die "usage: ew $name --sh '<command>'"
+    mapfile -d '' box < <(sandbox_args "$name")
+    exec systemd-run --user --scope --quiet --collect --unit="ew-sh-$name-$$.scope" -- \
+      env -i HOME="$HOME" USER="$USER" LOGNAME="$USER" PATH="$PATH" LANG="${LANG:-C.UTF-8}" TERM=dumb \
+      SHELL=/bin/bash TMPDIR="$d/tmp" EW_PORT="$(cat "$d/port")" CARGO_HOME="$ewcache/cargo" \
+      RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" MAVEN_USER_HOME="$ewcache/m2" \
+      MAVEN_OPTS="-Dmaven.repo.local=$ewcache/m2/repository" GRADLE_USER_HOME="$ewcache/gradle" \
+      NUGET_PACKAGES="$ewcache/nuget" DOTNET_CLI_HOME="$ewcache/dotnet" DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+      DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 "${box[@]}" bash -c "$2" ;;
+  --stop)
+    running "$name" || die "$name is not running"
+    systemctl --user stop "$(cat "$d/unit")" 2>/dev/null; kill "$(cat "$d/pid")" 2>/dev/null
+    echo "stopped $name"; exit 0 ;;
+  --finish)
+    running "$name" && die "$name is still running"
+    git -C "$root" rev-parse -q --verify "ew/$name" >/dev/null || die "no branch ew/$name"
+    [[ -d $wt && -n "$(git -C "$wt" status --porcelain)" ]] && die "$name has uncommitted changes in $wt"
+    [[ -n "$(git -C "$root" status --porcelain --untracked-files=no)" ]] && die "main checkout $root has uncommitted changes"
+    target=$(git -C "$root" branch --show-current)
+    if ! git -C "$root" merge --no-ff --no-edit -m "Merge ew/$name" "ew/$name" >/dev/null 2>&1; then
+      git -C "$root" merge --abort 2>/dev/null
+      die "merge of ew/$name into $target conflicts — aborted, nothing changed. Continue the worker or merge by hand."
+    fi
+    [[ -d $wt ]] && git -C "$root" worktree remove --force "$wt"
+    git -C "$root" branch -q -D "ew/$name"; rm -rf "$d"
+    echo "merged ew/$name into $target ($(git -C "$root" log --oneline -1)); worker removed"; exit 0 ;;
+  --delete)
+    running "$name" && die "$name is still running (ew $name --stop first)"
+    if git -C "$root" rev-parse -q --verify "ew/$name" >/dev/null; then
+      unmerged=$(git -C "$root" rev-list --count "HEAD..ew/$name")
+      (( unmerged > 0 )) && [[ ${2:-} != --force ]] && die "ew/$name has $unmerged commit(s) not in $(git -C "$root" branch --show-current); use --delete --force to discard"
+    fi
+    [[ -d $wt ]] && git -C "$root" worktree remove --force "$wt"
+    git -C "$root" worktree prune
+    git -C "$root" branch -q -D "ew/$name" 2>/dev/null; rm -rf "$d"
+    echo "deleted worker $name"; exit 0 ;;
+  --*) usage ;;
+esac
+
+# start or continue
+if [[ $# -eq 2 ]]; then                  # new worker
+  model=$1 task=$2
+  [[ -d $d ]] && die "worker $name exists — continue it with: ew $name <task>"
+  git -C "$root" rev-parse -q --verify "ew/$name" >/dev/null && die "branch ew/$name already exists (ew $name --delete)"
+  mkdir -p "$d/tmp" "$home/wt"
+  git -C "$root" worktree add -q -b "ew/$name" "$wt" HEAD || die "worktree add failed"
+  echo "$model" >"$d/model"; git -C "$wt" rev-parse HEAD >"$d/base"
+  used=$(cat "$home"/w/*/port 2>/dev/null | sort -n | tail -1)
+  echo $(( ${used:-20000} + 10 )) >"$d/port"
+elif [[ $# -eq 1 ]]; then                # continue
+  task=$1
+  [[ -d $d ]] || die "no worker $name — start one with: ew $name <model> <task>"
+  running "$name" && die "$name is already running"
+else usage; fi
+
+if [[ -f $task ]]; then prompt=$(cat "$task"); else prompt=$task; fi
+run_worker "$name" "$prompt"; code=$?
+# a hung worker (API error that opencode never recovered from, e.g. after a 429) is resumed in
+# the same session — it keeps its full context; before its first step there is no session yet
+tries=0 waited=0 backoff=60
+while [[ -f $d/hung || -f $d/apierr ]]; do
+  if [[ -f $d/apierr ]]; then            # e-INFRA backend down: wait it out (backoff), then resume
+    rm -f "$d/apierr"
+    (( waited >= ${EW_OUTAGE_WAIT:-1800} )) && { echo "ew: $name — API still failing after ${waited}s, giving up" >&2; break; }
+    echo "ew: $name — API error (backend down?), waiting ${backoff}s then resuming" >&2
+    sleep "$backoff"; waited=$((waited + backoff)); backoff=$(( backoff * 2 > 600 ? 600 : backoff * 2 ))
+  else
+    rm -f "$d/hung"; tries=$((tries + 1))
+    (( tries > ${EW_RETRIES:-2} )) && break
+    echo "ew: $name hung — resuming, attempt $tries/${EW_RETRIES:-2}" >&2
+  fi
+  if [[ -f $d/session ]]; then
+    run_worker "$name" "Your previous turn was interrupted by an API error. Continue the task where you left off (check git log and the files to see what is done)."
+  else
+    run_worker "$name" "$prompt"
+  fi
+  code=$?
+done
+rm -f "$d/hung" "$d/apierr"; exit $code
