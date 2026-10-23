@@ -10,9 +10,9 @@ osc52 = "CopyPaste"
 program = "herdr"
 
 [font]
-normal = { family = "AtkynsonMono Nerd Font" }
-bold = { family = "AtkynsonMono Nerd Font" }
-italic = { family = "AtkynsonMono Nerd Font" }
+normal = { family = "AtkynsonMono Centered Nerd Font" }
+bold = { family = "AtkynsonMono Centered Nerd Font" }
+italic = { family = "AtkynsonMono Centered Nerd Font" }
 size = 9
 
 [window]
