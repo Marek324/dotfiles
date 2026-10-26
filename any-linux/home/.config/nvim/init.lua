@@ -598,6 +598,26 @@ require('lazy').setup({
         -- ts_ls = {},
         --
 
+        -- TypeScript / JavaScript. The Svelte plugin lets .ts files see .svelte components.
+        vtsls = {
+          settings = {
+            vtsls = {
+              autoUseWorkspaceTsdk = true,
+              tsserver = {
+                globalPlugins = {
+                  {
+                    name = 'typescript-svelte-plugin',
+                    location = vim.fn.stdpath 'data' .. '/mason/packages/svelte-language-server/node_modules/typescript-svelte-plugin',
+                    enableForWorkspaceTypeScriptVersions = true,
+                  },
+                },
+              },
+            },
+            typescript = { updateImportsOnFileMove = { enabled = 'always' } },
+          },
+        },
+        svelte = {},
+
         lua_ls = {
           -- cmd = { ... },
           -- filetypes = { ... },
@@ -633,19 +653,15 @@ require('lazy').setup({
       })
       require('mason-tool-installer').setup { ensure_installed = ensure_installed }
 
+      -- mason-lspconfig v2 no longer takes `handlers`: register each server's settings
+      -- with Neovim (0.11+) and let mason-lspconfig enable the installed servers.
+      for server_name, server in pairs(servers) do
+        server.capabilities = vim.tbl_deep_extend('force', {}, capabilities, server.capabilities or {})
+        vim.lsp.config(server_name, server)
+      end
       require('mason-lspconfig').setup {
         ensure_installed = {}, -- explicitly set to an empty table (Kickstart populates installs via mason-tool-installer)
-        automatic_installation = false,
-        handlers = {
-          function(server_name)
-            local server = servers[server_name] or {}
-            -- This handles overriding only values explicitly passed
-            -- by the server configuration above. Useful when disabling
-            -- certain features of an LSP (for example, turning off formatting for ts_ls)
-            server.capabilities = vim.tbl_deep_extend('force', {}, capabilities, server.capabilities or {})
-            require('lspconfig')[server_name].setup(server)
-          end,
-        },
+        automatic_enable = true,
       }
     end,
   },
@@ -844,7 +860,10 @@ require('lazy').setup({
       local ts = require 'nvim-treesitter'
       ts.setup()
 
-      local ensure_installed = { 'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc' }
+      local ensure_installed = {
+        'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc',
+        'javascript', 'typescript', 'tsx', 'svelte', 'css', 'json',
+      }
       local installed = ts.get_installed 'parsers'
       local missing = vim.tbl_filter(function(p)
         return not vim.tbl_contains(installed, p)
