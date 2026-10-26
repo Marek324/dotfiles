@@ -7,11 +7,12 @@
 # omarchy:aliases=omarchy screenshot
 
 # Local override of /usr/bin/omarchy-capture-screenshot (omarchy 4.0.6),
-# found first via ~/.local/bin on PATH. The only change: the stock script
-# forces cursor:no_hardware_cursors = 0 around the capture, which on this
-# Intel + NVIDIA Optimus laptop bakes the pointer into grim's frames (and
-# = 1 bakes both the arrow and the picker crosshair). Auto (2) is clean, so
-# the cursor setting is left alone. Re-diff against upstream after updates.
+# found first via ~/.local/bin on PATH. On this Intel + NVIDIA Optimus
+# laptop the pointer is baked into every frame grim and the hyprpicker
+# freeze capture, whatever cursor:no_hardware_cursors is set to, so the
+# stock script's hardware-cursor forcing is replaced by a pointer-free
+# snapshot taken before the picker opens (see below). Re-diff against
+# upstream after updates.
 
 [[ -f ~/.config/user-dirs.dirs ]] && source ~/.config/user-dirs.dirs
 OUTPUT_DIR="${OMARCHY_SCREENSHOT_DIR:-${XDG_PICTURES_DIR:-$HOME/Pictures}}"
@@ -39,24 +40,59 @@ set -- "${ARGS[@]}"
 MODE="${1:-smart}"
 PROCESSING="${2:-slurp}"
 
-# The picker leaves the screen freeze running (PID on its first output line)
-# so grim captures the frozen overlay rather than live content shifting
-# during teardown.
+# The pointer is baked into every frame grim (and the hyprpicker freeze)
+# captures on this laptop, and once slurp's crosshair has been drawn, hiding
+# it again doesn't reliably clear it. So capture the whole layout up front
+# with the pointer hidden, before any picker is on screen, then crop that to
+# the selection. Toggling cursor:invisible alone leaves the last drawn pointer
+# in the frame until something redraws, so nudge it a pixel and back.
+#
+# Assumes every monitor has scale 1: grim's full capture is in layout pixels
+# then, so the selection maps onto it after subtracting the layout's origin.
+set_cursor_invisible() {
+  local pos x y
+  hyprctl eval "hl.config({ cursor = { invisible = $1 } })" &>/dev/null
+  pos=$(hyprctl cursorpos)
+  x=${pos%,*}
+  y=${pos#*, }
+  hyprctl eval "hl.dispatch(hl.dsp.cursor.move({ x = $((x + 1)), y = $y }))" &>/dev/null
+  hyprctl eval "hl.dispatch(hl.dsp.cursor.move({ x = $x, y = $y }))" &>/dev/null
+}
+
+SNAPSHOT="${XDG_RUNTIME_DIR:-/tmp}/omarchy-screenshot-$$.ppm"
+
 cleanup() {
   [[ -n $FREEZE_PID ]] && kill $FREEZE_PID 2>/dev/null
+  rm -f "$SNAPSHOT"
+  set_cursor_invisible false
 }
 trap cleanup EXIT
+trap 'exit 1' INT TERM HUP
+
+set_cursor_invisible true
+grim -t ppm "$SNAPSHOT" || exit 1
+set_cursor_invisible false
 
 { read -r FREEZE_PID; read -r SELECTION; } < <(omarchy-capture-region "$MODE" --keep-freeze)
 
 [[ -z $SELECTION ]] && exit 0
+
+# Writes the selected part of the snapshot as PNG to $1 (- for stdout).
+crop_selection() {
+  local origin
+  [[ $SELECTION =~ ^(-?[0-9]+),(-?[0-9]+)[[:space:]]([0-9]+)x([0-9]+)$ ]] || return 1
+  origin=$(hyprctl monitors -j | jq -r '"\(map(.x) | min) \(map(.y) | min)"')
+  magick "$SNAPSHOT" \
+    -crop "${BASH_REMATCH[3]}x${BASH_REMATCH[4]}+$((BASH_REMATCH[1] - ${origin% *}))+$((BASH_REMATCH[2] - ${origin#* }))" \
+    +repage "png:$1"
+}
 
 FILENAME="screenshot-$(date +'%Y-%m-%d_%H-%M-%S').png"
 FILEPATH="$OUTPUT_DIR/$FILENAME"
 
 case "$PROCESSING" in
   slurp)
-    grim -g "$SELECTION" "$FILEPATH" || exit 1
+    crop_selection "$FILEPATH" || exit 1
     echo "$FILEPATH"
     wl-copy --type image/png <"$FILEPATH"
 
@@ -67,10 +103,11 @@ case "$PROCESSING" in
       --exec "$SCREENSHOT_EDITOR" "$FILEPATH" || true
     ;;
   copy)
-    grim -g "$SELECTION" - | wl-copy --type image/png
+    crop_selection - | wl-copy --type image/png
     ;;
   save)
-    grim -g "$SELECTION" "$FILEPATH" || exit 1
+    crop_selection "$FILEPATH" || exit 1
     echo "$FILEPATH"
     ;;
 esac
+
