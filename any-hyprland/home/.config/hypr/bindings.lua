@@ -51,6 +51,13 @@ hl.unbind("SUPER + SHIFT + C") -- Omarchy default opens the Hey calendar
 o.bind("SUPER + SHIFT + C", "Calendar", { webapp = "https://calendar.notion.so/week" })
 o.bind("SUPER + SHIFT + R", "Resources", { tui = "btop" })
 
+-- Swap Omarchy's Music (SHIFT+M) and Google Maps (SHIFT+S) so the letters match:
+-- M = Maps, S = Spotify.
+hl.unbind("SUPER + SHIFT + M")
+hl.unbind("SUPER + SHIFT + S")
+o.bind("SUPER + SHIFT + M", "Google Maps", { webapp = "https://maps.google.com/", focus = true })
+o.bind("SUPER + SHIFT + S", "Spotify", { omarchy = "spotify" })
+
 -- Claude.
 o.bind("CTRL + ALT + SPACE", "Claude quick entry", "claude-quick")
 o.bind("CTRL + ALT + C", "Claude Code in zoxide dir", "claude-code-pick")
