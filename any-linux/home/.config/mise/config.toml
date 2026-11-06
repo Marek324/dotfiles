@@ -1,11 +1,5 @@
 [tools]
-claude = "latest"
-codex = "latest"
-copilot = "latest"
-gh = "latest"
 herdr = "latest"
-node = "26.5.0"
-opencode = { version = "latest", allow_builds = ["@opencode/cli"] }
 
 [settings]
 minimum_release_age = "0h"
