@@ -41,6 +41,7 @@ require("hypr.monitors")
 require("hypr.input")
 require("hypr.bindings")
 require("hypr.workspaces")
+require("hypr.qconsole")
 require("hypr.looknfeel")
 require("hypr.autostart")
 

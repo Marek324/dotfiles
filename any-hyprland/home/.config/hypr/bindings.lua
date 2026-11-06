@@ -35,6 +35,11 @@ o.bind("SUPER + ALT + RETURN", "Terminal (no herdr)",
   o.launch('alacritty --working-directory "$(omarchy-cmd-terminal-cwd)" -e /usr/bin/zsh'))
 o.bind("SUPER + SHIFT + ALT + RETURN", "Terminal (tmux)", { omarchy = "terminal-tmux" })
 
+-- SUPER+RETURN already attaches the default herdr session (alacritty's shell),
+-- so Omarchy's Herdr bind is free: open the "agents" session, the one the
+-- Quake console shows (see qconsole.lua), in a regular full-size window.
+o.rebind("SUPER + CTRL + RETURN", "Herdr agents", "omarchy-launch-terminal herdr --session agents")
+
 -- ─────────────────────────────────────────────────────────────────────────
 -- Menus on the slash keys. Omarchy uses SUPER+/ = scaling up and
 -- SUPER+ALT+/ = scaling down; both are still reachable from the scaling menu.

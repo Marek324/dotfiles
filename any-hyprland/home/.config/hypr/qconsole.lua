@@ -1,0 +1,18 @@
+-- The Quake console (SUPER + grave) opens the "agents" herdr session, the
+-- persistent agent workspace, instead of omarchy's default agent. SUPER + RETURN
+-- attaches the default herdr session (alacritty runs herdr as its shell), so
+-- agentic work lives in the console and normal work in windows. SUPER + ALT +
+-- RETURN is a plain zsh terminal.
+--
+-- Omarchy seeds the console with `omarchy-agent` when it is created empty
+-- (default/hypr/qconsole.lua). That does nothing while no default agent is
+-- set (~/.config/omarchy/defaults/agent absent), so herdr is the only thing
+-- that opens. The exec has to pin the workspace itself, as omarchy's does.
+
+local CONSOLE = "special:qconsole"
+
+hl.on("workspace.created", function(ws)
+  if ws and ws.name == CONSOLE and ws.is_empty then
+    hl.exec_cmd("omarchy-launch-terminal herdr --session agents", { workspace = CONSOLE .. " silent" })
+  end
+end)
