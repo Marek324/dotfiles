@@ -65,18 +65,12 @@ if command -v tldr >/dev/null 2>&1; then
   step "tldr --update"; tldr --update || echo "tldr update failed (continuing)"
 else skip "tldr"; fi
 
-# 4. Refresh the pacman mirrorlist so installs don't 404 on a stale or
-#    slow mirror. Rate-tests the 20 most recently synced HTTPS mirrors;
-#    needs sudo to write /etc/pacman.d/mirrorlist.
-if command -v reflector >/dev/null 2>&1; then
-  step "pacman mirrorlist: reflector"
-  sudo reflector --protocol https --latest 20 --sort rate \
-    --save /etc/pacman.d/mirrorlist || echo "reflector failed (continuing)"
-else
-  skip "reflector not installed (pacman -S reflector)"
-fi
+# No reflector step: omarchy pins /etc/pacman.d/mirrorlist to its
+# stable-mirror snapshot so Arch packages match omarchy's own builds.
+# Rewriting it with rolling mirrors pulls packages ahead of omarchy and
+# breaks exact-version pins (e.g. omarchy-hyprland-titlebars on hyprland).
 
-# 5. Final dotfiles re-sync (absorbs anything the steps above de-linked),
+# 4. Final dotfiles re-sync (absorbs anything the steps above de-linked),
 #    then show the drift to review and commit.
 if [[ -x "$DOTFILES_DIR/verify.sh" ]]; then
   step "dotfiles: verify.sh --fix"
