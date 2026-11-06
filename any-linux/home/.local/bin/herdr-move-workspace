@@ -1,0 +1,41 @@
+#!/bin/bash
+# Move the focused herdr workspace one place up or down in the sidebar.
+# herdr has no keybinding action for this, only the socket API's
+# workspace.move, so this calls it directly. Bound in ~/.config/herdr/config.toml
+# as a type = "shell" command, which provides HERDR_SOCKET_PATH (the session's
+# own socket, so it works in every session) and HERDR_ACTIVE_WORKSPACE_ID.
+
+set -euo pipefail
+
+case "${1:-}" in
+    up) step=-1 ;;
+    down) step=1 ;;
+    *) echo "usage: herdr-move-workspace up|down" >&2; exit 2 ;;
+esac
+
+exec python3 -I - "$step" <<'EOF'
+import json, os, socket, sys
+
+step = int(sys.argv[1])
+
+# The server answers one request per connection, then closes it.
+def call(method, params):
+    with socket.socket(socket.AF_UNIX) as sock:
+        sock.connect(os.environ["HERDR_SOCKET_PATH"])
+        sock.sendall((json.dumps({"id": method, "method": method, "params": params}) + "\n").encode())
+        reply = json.loads(sock.makefile().readline())
+    if "error" in reply:
+        sys.exit(f"herdr {method}: {reply['error'].get('message', reply['error'])}")
+    return reply["result"]
+
+workspaces = call("workspace.list", {})["workspaces"]
+ids = [w["workspace_id"] for w in workspaces]
+current = os.environ.get("HERDR_ACTIVE_WORKSPACE_ID") or next(
+    w["workspace_id"] for w in workspaces if w.get("focused"))
+target = ids.index(current) + step
+if 0 <= target < len(ids):
+    # insert_index counts positions before the workspace is taken out, so
+    # moving down has to land one past the neighbor it jumps over.
+    index = target + 1 if step > 0 else target
+    call("workspace.move", {"workspace_id": current, "insert_index": index})
+EOF

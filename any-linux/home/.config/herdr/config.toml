@@ -89,6 +89,20 @@ focus_agent = "prefix+alt+1..9"
 # Ctrl g g; ctrl+alt is free in Alacritty and Hyprland here (except ctrl+alt+space / ctrl+alt+c)
 goto = ["prefix+g", "ctrl+alt+g"]
 
+# Reorder workspaces: alt+shift+i moves the focused one down, alt+shift+o up.
+# herdr has no action for this; herdr-move-workspace calls the socket API.
+[[keys.command]]
+key = "alt+shift+i"
+type = "shell"
+command = "herdr-move-workspace down"
+description = "move workspace down"
+
+[[keys.command]]
+key = "alt+shift+o"
+type = "shell"
+command = "herdr-move-workspace up"
+description = "move workspace up"
+
 # MoveFocusOrTab - see focus_pane_* above
 [[keys.command]]
 key = "alt+h"
