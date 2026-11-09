@@ -3,6 +3,15 @@
 Shared by every coding agent on this machine: ~/.claude/CLAUDE.md, ~/.codex/AGENTS.md,
 ~/.config/opencode/AGENTS.md and ~/.copilot/copilot-instructions.md all link here.
 
+## Verifying your work
+
+- Before reporting a task done, run a real check (build, tests, reload, the command itself) and
+  show its output. If you could not verify something, say so plainly instead of implying it works.
+- Prefer one deterministic check that fails loudly over reading code and reasoning that it's fine.
+- Before giving the user a command that installs, removes, upgrades or downgrades packages, or
+  rewrites system files outside the repo, say what it will affect (e.g. "downgrades ~200
+  packages, including firefox"). Preview with a dry run when the tool has one.
+
 ## Git commits
 
 A global commit-msg hook (core.hooksPath = ~/.config/git/hooks) rejects commits that break these
