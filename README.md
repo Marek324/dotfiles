@@ -40,8 +40,6 @@ applies all three.
 
 To run `setup.sh`:
 - `bash`, `git`, GNU coreutils (`find`, `ln`, `mv`, `cmp`, `readlink`)
-- An SSH key configured with your GitHub account (the submodule URL
-  uses `git@github.com:…`)
 
 To install packages with `manifest/restore.sh`:
 - `pacman`, `sudo`, and `yay` (only if AUR packages are listed)
@@ -51,30 +49,25 @@ To actually use the linked configs, install the apps in
 assumes the omarchy distro is installed (provides `omarchy-theme-bg-set`,
 `omarchy-hook`, the theme system at `~/.local/share/omarchy/`).
 
-## External dependencies (git submodules)
+## Inlined external trees
 
-| Path in repo | Symlinked to | Upstream |
+| Path in repo | Linked to | Notes |
 |---|---|---|
-| `external/oh-my-zsh` | `~/.oh-my-zsh` | `git@github.com:Marek324/.oh-my-zsh.git` |
+| `external/oh-my-zsh` | `~/.oh-my-zsh` (whole dir, via `EXTERNAL_DIRS` in `setup.sh`) | Was a submodule of the author's own fork, with no real upstream to track. omz auto-update is disabled in `.zshrc`; `cache/` is gitignored. |
+| `any-linux/home/.config/nvim` | `~/.config/nvim/*` | A kickstart.nvim fork, inlined once. Original: `github.com/Marek324/kickstart.nvim`. |
 
-Bumping a submodule:
-```sh
-git -C external/oh-my-zsh fetch && git -C external/oh-my-zsh checkout origin/master
-git add external/oh-my-zsh && git commit -m "Bump oh-my-zsh"
-```
+Both are plain tracked files: edit and commit them like anything else.
 
 ## Bootstrap on a fresh machine
 
 ```sh
-git clone --recurse-submodules git@github.com:Marek324/dotfiles.git ~/dotfiles
+git clone git@github.com:Marek324/dotfiles.git ~/dotfiles
 ~/dotfiles/setup.sh omarchy        # or hyprland, or any-linux
 ~/dotfiles/manifest/restore.sh     # reinstall pacman + AUR packages
 # manually restore everything in SECRETS.md
 exec zsh                            # pick up the new shell setup
 ```
 
-If you forgot `--recurse-submodules`, `setup.sh` will run
-`git submodule update --init --recursive` for you before symlinking.
 
 ## Day-to-day
 
@@ -110,10 +103,20 @@ git add -A && git commit -m "omarchy 3.6.0 → 3.7.0"
 You can also run `verify.sh` manually any time to detect drift, or
 `verify.sh --fix` to repair it.
 
+Why this is needed: GNU `sed -i` writes a temp file and renames it over the
+target, which **replaces the symlink with a regular file** holding the new
+content. `verify.sh --fix` re-links anything de-linked and, when the content
+also changed (a real migration), copies live → repo first so the repo absorbs
+the update. If the hook ever doesn't run (e.g. `~/dotfiles` moved), run it by
+hand. Don't "protect" tracked files with chmod: omarchy owns upstream config
+evolution, and the repo records the machine's state including those updates.
+
+If an update itself fails (dependency errors, a pinned package, a broken
+mirror), the `omarchy-update-triage` agent skill has the procedure.
+
 ## What's NOT in this repo
 
 - Secrets (see `SECRETS.md`).
-- `~/.oh-my-zsh/` — kept as its own fork repo; cloned by `setup.sh`.
-- `~/.config/nvim/` — inlined here as a kickstart.nvim fork; the original
-  upstream lives at `github.com/Marek324/kickstart.nvim` if needed.
-- App state, browser profiles, IDE caches — none of it is config.
+- App state, browser profiles, secret stores, IDE caches — none of it is config.
+- Not a templated manager (chezmoi/yadm style): no `{{ if … }}`. Conditional
+  behaviour happens at runtime in shell rc files.
