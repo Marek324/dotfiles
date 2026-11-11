@@ -618,6 +618,10 @@ require('lazy').setup({
         },
         svelte = {},
 
+        -- OCaml/OxCaml: ocamllsp must match the active opam switch's compiler, so it comes
+        -- from `opam install ocaml-lsp-server`, not Mason (see mason_skip below).
+        ocamllsp = {},
+
         lua_ls = {
           -- cmd = { ... },
           -- filetypes = { ... },
@@ -647,7 +651,10 @@ require('lazy').setup({
       --
       -- You can add other tools here that you want Mason to install
       -- for you, so that they are available from within Neovim.
-      local ensure_installed = vim.tbl_keys(servers or {})
+      local mason_skip = { ocamllsp = true } -- installed outside Mason, enabled explicitly below
+      local ensure_installed = vim.tbl_filter(function(name)
+        return not mason_skip[name]
+      end, vim.tbl_keys(servers or {}))
       vim.list_extend(ensure_installed, {
         'stylua', -- Used to format Lua code
       })
@@ -663,6 +670,8 @@ require('lazy').setup({
         ensure_installed = {}, -- explicitly set to an empty table (Kickstart populates installs via mason-tool-installer)
         automatic_enable = true,
       }
+      -- mason-lspconfig only auto-enables Mason-installed servers.
+      if vim.fn.executable 'ocamllsp' == 1 then vim.lsp.enable 'ocamllsp' end
     end,
   },
 
@@ -698,6 +707,7 @@ require('lazy').setup({
       end,
       formatters_by_ft = {
         lua = { 'stylua' },
+        ocaml = { 'ocamlformat' }, -- from opam; only runs in projects with a .ocamlformat file
         -- Conform can also run multiple formatters sequentially
         -- python = { "isort", "black" },
         --
@@ -863,6 +873,7 @@ require('lazy').setup({
       local ensure_installed = {
         'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc',
         'javascript', 'typescript', 'tsx', 'svelte', 'css', 'json',
+        'ocaml', 'ocaml_interface',
       }
       local installed = ts.get_installed 'parsers'
       local missing = vim.tbl_filter(function(p)
