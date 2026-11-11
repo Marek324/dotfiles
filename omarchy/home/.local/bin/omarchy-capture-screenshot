@@ -24,7 +24,9 @@ fi
 
 pkill slurp && exit 0
 
-SCREENSHOT_EDITOR="${OMARCHY_SCREENSHOT_EDITOR:-tensaku-edit}"
+# omasnap opens its annotation editor when given an image path (tensaku-edit
+# was removed upstream when omarchy moved screenshots to omasnap).
+SCREENSHOT_EDITOR="${OMARCHY_SCREENSHOT_EDITOR:-omasnap}"
 
 # Parse --editor flag from any position
 ARGS=()
@@ -98,7 +100,7 @@ case "$PROCESSING" in
 
     # Best-effort: the screenshot is already saved and on the clipboard, so a
     # notification outage must not report the capture itself as failed.
-    omarchy-notification-send "Screenshot saved to clipboard and file" "Edit with Super + Alt + , (or click this)" \
+    omarchy-notification-send "Screenshot saved to clipboard and file" "Click to edit" \
       --image "$FILEPATH" \
       --exec "$SCREENSHOT_EDITOR" "$FILEPATH" || true
     ;;
