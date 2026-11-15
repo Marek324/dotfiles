@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Bound to shift+enter in herdr. herdr re-encodes keys per pane, and for a pane
+# that hasn't enabled the kitty keyboard protocol Shift+Enter comes out as a
+# plain Enter, so Claude Code (and similar TUIs) submit instead of adding a
+# newline. Send Alt+Enter (ESC CR) to the focused pane instead: Claude Code
+# treats it as a newline, and zsh inserts a literal newline too.
+set -euo pipefail
+pane=$(herdr pane list | jq -r --arg ws "${HERDR_ACTIVE_WORKSPACE_ID:-}" \
+  '[.result.panes[] | select(.focused and ($ws == "" or .workspace_id == $ws))][0].pane_id // empty')
+[[ -n $pane ]] && herdr pane send-text "$pane" $'\e\r' >/dev/null

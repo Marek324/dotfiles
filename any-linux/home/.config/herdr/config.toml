@@ -103,6 +103,14 @@ type = "shell"
 command = "herdr-move-workspace up"
 description = "move workspace up"
 
+# Shift+Enter = newline in Claude Code. herdr forwards Shift+Enter as plain
+# Enter to panes without the kitty keyboard protocol; send Alt+Enter instead.
+[[keys.command]]
+key = "shift+enter"
+type = "shell"
+command = "herdr-newline"
+description = "newline (send alt+enter)"
+
 # MoveFocusOrTab - see focus_pane_* above
 [[keys.command]]
 key = "alt+h"
