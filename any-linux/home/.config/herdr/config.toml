@@ -19,6 +19,12 @@ selection_bg = "darkgray"
 # Matches -c "#{pane_current_path}" on every split, window, and session
 new_cwd = "follow"
 
+[session]
+# Don't relaunch every agent pane with `claude --resume` when the server starts:
+# each claude holds 200-400 MB, and the agents session has ~10 of them. Panes
+# come back as shells and cc-lazy (run from .zshrc) offers "⏎ resume" instead.
+resume_agents_on_restore = false
+
 [keys]
 # Ported from the zellij config in config/zellij/config.kdl (locked mode by default).
 # zellij's Ctrl g opened a mode menu (p pane, t tab, r resize, s scroll, o session);

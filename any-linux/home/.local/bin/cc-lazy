@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Resume a herdr pane's Claude Code session on demand instead of at server start.
+#
+# herdr's resume_agents_on_restore is off (config.toml), so restored agent panes
+# come back as plain shells; .zshrc runs this in each one. It finds the pane's
+# last Claude session and waits for Enter before starting it, so an idle pane
+# costs a shell (~5 MB) instead of a running claude (200-400 MB).
+#
+#   cc-lazy          prompt in this pane (no-op outside herdr or with no session)
+#   cc-lazy --seed   remember every pane's session from session.json now
+#
+# herdr may drop a pane's session reference once the pane is a plain shell, so
+# the last known id is also kept in $XDG_STATE_HOME/cc-lazy/<session>/<pane>.
+set -u
+
+herdr_dir="${XDG_CONFIG_HOME:-$HOME/.config}/herdr"
+session="${HERDR_SESSION:-default}"
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/cc-lazy/$session"
+
+session_json() {
+  local f="$herdr_dir/sessions/$session/session.json"
+  [[ -f $f ]] || f="$herdr_dir/session.json"
+  printf '%s\n' "$f"
+}
+
+# Claude session id herdr recorded for workspace $1, public pane number $2
+lookup() {
+  jq -r --arg ws "$1" --argjson n "$2" '
+    .workspaces[]? | select(.id == $ws)
+    | (.public_pane_numbers | to_entries[] | select(.value == $n) | .key) as $k
+    | .tabs[].panes[$k].agent_session // empty
+    | select(.agent == "claude" and .kind == "id") | .value' \
+    "$(session_json)" 2>/dev/null | head -n1
+}
+
+transcript() { compgen -G "$HOME/.claude/projects/*/$1.jsonl" | head -n1; }
+
+if [[ ${1:-} == --seed ]]; then
+  mkdir -p "$state_dir"
+  jq -r '.workspaces[] | .id as $ws | .public_pane_numbers as $pub | .tabs[].panes
+         | to_entries[] | select(.value.agent_session.agent == "claude")
+         | "\($ws)-p\($pub[.key]) \(.value.agent_session.value)"' "$(session_json)" |
+    while read -r pane id; do
+      printf '%s\n' "$id" >"$state_dir/$pane" && echo "$pane $id"
+    done
+  exit 0
+fi
+
+[[ -n ${HERDR_PANE_ID:-} ]] || exit 0
+ws=${HERDR_PANE_ID%%:*}
+num=${HERDR_PANE_ID##*:p}
+state="$state_dir/$ws-p$num"
+mkdir -p "$state_dir"
+
+id=$(lookup "$ws" "$num")
+[[ -n $id ]] || id=$(cat "$state" 2>/dev/null)
+[[ -n $id && -n $(transcript "$id") ]] || exit 0
+printf '%s\n' "$id" >"$state"
+
+stamp=$(mktemp -t cc-lazy.XXXXXX)
+trap 'rm -f "$stamp"' EXIT
+
+while :; do
+  f=$(transcript "$id")
+  age=$(( ($(date +%s) - $(stat -c %Y "$f")) / 60 ))
+  if ((age < 60)); then age="${age}m"; elif ((age < 2880)); then age="$((age / 60))h"; else age="$((age / 1440))d"; fi
+  printf '\e[34m⏎\e[0m resume Claude \e[2m%s · %s ago · any other key: shell\e[0m ' "${id:0:8}" "$age"
+  IFS= read -rsn1 key || exit 0
+  echo
+  [[ -z $key ]] || exit 0
+
+  touch "$stamp"
+  claude --resume "$id"
+
+  # /clear or a new conversation switches the session id; follow the newest
+  # transcript this run wrote in the same project directory
+  newest=$(find "$(dirname "$f")" -maxdepth 1 -name '*.jsonl' -newer "$stamp" -printf '%T@ %f\n' 2>/dev/null |
+    sort -rn | head -n1 | cut -d' ' -f2)
+  [[ -n $newest ]] && id=${newest%.jsonl}
+  printf '%s\n' "$id" >"$state"
+done

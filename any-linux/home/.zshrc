@@ -138,3 +138,11 @@ export PATH="$HOME/.local/bin:$PATH"
 # This section can be safely removed at any time if needed.
 [[ ! -r "$HOME/.opam/opam-init/init.zsh" ]] || source "$HOME/.opam/opam-init/init.zsh" > /dev/null 2> /dev/null; true
 # END opam configuration
+
+# herdr: offer "⏎ resume" for the pane's last Claude Code session instead of
+# herdr starting every one at server start (see cc-lazy). CC_LAZY_DONE keeps
+# nested shells in the same pane from asking again.
+if [[ -o interactive && -n $HERDR_PANE_ID && -z $CC_LAZY_DONE ]] && (( $+commands[cc-lazy] )); then
+  export CC_LAZY_DONE=1
+  cc-lazy
+fi
