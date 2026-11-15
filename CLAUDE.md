@@ -32,6 +32,9 @@ file back to `$HOME` first.
 - **Never put the same file in two profiles.** A later profile overwrites the earlier one during
   `setup.sh omarchy`. Put omarchy-only lines in the one file behind a runtime check, e.g.
   `if command -v omarchy-menu >/dev/null; then ...; fi`. No templating.
+- **Whole-directory links:** a directory containing an empty `.dotfiles-link-dir` file is
+  symlinked as one unit and its contents are skipped file by file (used for Omarchy shell
+  plugins, whose validator rejects symlinked files inside a plugin folder).
 - **No secrets.** See `SECRETS.md`; the repo is pushed to GitHub.
 - **There is no git repo at `~/.config/`** anymore; don't look for or edit `.config/.gitignore`.
 - **`external/oh-my-zsh` and `any-linux/home/.config/nvim` are inlined plain files,** not

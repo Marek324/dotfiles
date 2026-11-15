@@ -60,6 +60,30 @@ for profile in "${PROFILES[@]}"; do
   tree="$REPO/$profile/home"
   [[ -d "$tree" ]] || continue
 
+  # Directories with a .dotfiles-link-dir marker are linked whole (see setup.sh).
+  while IFS= read -r -d '' marker; do
+    src="$(dirname -- "$marker")"
+    rel="${src#"$tree"/}"
+    dst="$HOME/$rel"
+    [[ -L "$dst" && -e "$dst" && "$(readlink -f -- "$dst")" == "$(readlink -f -- "$src")" ]] && continue
+
+    drift=$((drift + 1))
+    if [[ -d "$dst" && ! -L "$dst" ]]; then
+      # A real directory: could hold live edits, so never auto-replace it.
+      echo "[$profile] DELINKED-DIR (fix by hand)    $rel/"
+      echo "    copy any live changes into the repo, remove it, then run setup.sh"
+      continue
+    fi
+    echo "[$profile] MISSING-DIR / WRONG-LINK      $rel/"
+    if (( FIX )); then
+      [[ -L "$dst" ]] && rm -- "$dst"
+      mkdir -p -- "$(dirname -- "$dst")"
+      ln -s -- "$src" "$dst"
+      echo "    -> linked dir"
+      fixed=$((fixed + 1))
+    fi
+  done < <(find "$tree" -name .dotfiles-link-dir -type f -print0)
+
   while IFS= read -r -d '' src; do
     rel="${src#"$tree"/}"
     dst="$HOME/$rel"
@@ -131,7 +155,8 @@ for profile in "${PROFILES[@]}"; do
         echo "    diff: $diff_lines lines (run with --fix to accept live state)"
       fi
     fi
-  done < <(find "$tree" \( -type f -o -type l \) -print0)
+  done < <(find "$tree" -type d -exec test -e '{}/.dotfiles-link-dir' \; -prune \
+             -o \( -type f -o -type l \) -print0)
 done
 
 echo

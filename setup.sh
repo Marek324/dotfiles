@@ -100,9 +100,55 @@ if (( ! NO_CLONE )); then
   done
 fi
 
+# A directory holding a `.dotfiles-link-dir` marker is symlinked whole instead
+# of file by file (e.g. Omarchy shell plugins, whose validator rejects symlinked
+# files inside the plugin folder). Its contents are skipped by the file loop.
+link_dir() {
+  local profile="$1" src="$2" rel="$3" dst="$HOME/$3"
+
+  if [[ -L "$dst" && -e "$dst" && "$(readlink -f -- "$dst")" == "$(readlink -f -- "$src")" ]]; then
+    unchanged=$((unchanged + 1))
+    return
+  fi
+
+  # A real directory holding only symlinks into $src is the old file-by-file
+  # layout; it can be replaced without a backup.
+  local old_layout=0
+  if [[ -d "$dst" && ! -L "$dst" ]] \
+     && [[ -z "$(find "$dst" -mindepth 1 ! -type d ! \( -type l -lname "$src/*" \) -print -quit)" ]]; then
+    old_layout=1
+  fi
+
+  if (( DRY_RUN )); then
+    if (( old_layout )); then echo "[$profile] WOULD relink dir (was per-file)  $rel/"
+    elif [[ -e "$dst" || -L "$dst" ]]; then echo "[$profile] WOULD backup+link dir  $rel/"
+    else echo "[$profile] WOULD link dir         $rel/"
+    fi
+    return
+  fi
+
+  mkdir -p -- "$(dirname -- "$dst")"
+  if (( old_layout )); then
+    rm -r -- "$dst"
+  elif [[ -e "$dst" || -L "$dst" ]]; then
+    backup="$dst.pre-dotfiles.$TIMESTAMP"
+    mv -- "$dst" "$backup"
+    backups+=("$backup")
+    backed_up=$((backed_up + 1))
+  fi
+  ln -s -- "$src" "$dst"
+  echo "[$profile] linked dir $rel/"
+  linked=$((linked + 1))
+}
+
 for profile in "${PROFILES[@]}"; do
   tree="$REPO/$profile/home"
   [[ -d "$tree" ]] || continue
+
+  while IFS= read -r -d '' marker; do
+    dir="$(dirname -- "$marker")"
+    link_dir "$profile" "$dir" "${dir#"$tree"/}"
+  done < <(find "$tree" -name .dotfiles-link-dir -type f -print0)
 
   while IFS= read -r -d '' src; do
     rel="${src#"$tree"/}"
@@ -145,7 +191,8 @@ for profile in "${PROFILES[@]}"; do
     ln -s -- "$src" "$dst"
     echo "[$profile] linked $rel"
     linked=$((linked + 1))
-  done < <(find "$tree" \( -type f -o -type l \) -print0)
+  done < <(find "$tree" -type d -exec test -e '{}/.dotfiles-link-dir' \; -prune \
+             -o \( -type f -o -type l \) -print0)
 done
 
 # Bootstrap git identity. The tracked ~/.config/git/config does an
