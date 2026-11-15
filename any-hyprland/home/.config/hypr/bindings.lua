@@ -88,6 +88,9 @@ o.bind("SUPER + ALT + I", "Network dropdown", "omarchy-shell shell toggle omarch
 o.bind("SUPER + ALT + P", "Power dropdown", "omarchy-shell shell toggle omarchy.power")
 o.bind("SUPER + ALT + D", "Display dropdown", "omarchy-shell shell toggle omarchy.monitor")
 o.bind("SUPER + ALT + U", "Agents dropdown (usage/limits)", "omarchy-shell shell toggle omarchy.agents")
+o.bind("SUPER + ALT + R", "Resources dropdown", "omarchy-shell shell toggle marek.resources")
+-- Takes over omarchy's "Move window to scratchpad" (SUPER+ALT+S).
+o.rebind("SUPER + ALT + S", "Spotify dropdown", "omarchy-shell shell toggle marek.spotify")
 
 -- ─────────────────────────────────────────────────────────────────────────
 -- Resize submap: SUPER+R, then H/J/K/L to resize; Esc/Enter to exit.

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "marek.resources",
+  "name": "Resources",
+  "version": "1.0.0",
+  "author": "marek",
+  "description": "Memory, CPU, both GPUs, disk and the top memory users",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "Resources",
+    "description": "Memory, CPU, both GPUs, disk and the top memory users",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}
