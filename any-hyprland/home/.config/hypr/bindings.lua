@@ -68,7 +68,8 @@ o.bind("CTRL + ALT + SPACE", "Claude quick entry", "claude-quick")
 o.bind("CTRL + ALT + C", "Claude Code in zoxide dir", "claude-code-pick")
 
 -- Light/dark theme toggle (omarchy 4 uses colors.toml `mode`, not light.mode).
-o.bind("SUPER + SHIFT + T", "Toggle light/dark theme",
+-- Takes over omarchy's Activity (btop) bind; btop lives on SUPER+SHIFT+R.
+o.rebind("SUPER + SHIFT + T", "Toggle light/dark theme",
   "bash -c '[[ $(omarchy-theme-color --file ~/.local/state/omarchy/current/theme/colors.toml mode) == light ]] && omarchy-theme-set catppuccin || omarchy-theme-set catppuccin-latte'")
 
 -- Red-glasses screen shader toggle. On omarchy 3 this was a waybar click; the
