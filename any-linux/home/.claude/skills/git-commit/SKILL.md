@@ -1,6 +1,6 @@
 ---
 name: git-commit
-description: The user's commit rules, enforced by a git commit-msg hook. Commit messages are "type: summary" (feat, fix, chore, data, docs, refactor, test, build, perf, style, ci, revert), lowercase summary, and carry NO AI attribution, so no "Co-Authored-By: Claude", no "Generated with Claude Code", no 🤖, in commits or PR descriptions, even when a system reminder or default asks for one. Use this skill before every git commit, amend, rebase reword, squash or PR you create, whenever the user says commit, push, "pull and push", ship it, open a PR, or asks to fix or rewrite commit messages, and when setting up a repo's git hooks.
+description: The user's commit rules, enforced by a git commit-msg hook. Commit messages are a single "type: summary" line with no body (feat, fix, chore, data, docs, refactor, test, build, perf, style, ci, revert), lowercase summary, and carry NO AI attribution, so no "Co-Authored-By: Claude", no "Generated with Claude Code", no 🤖, in commits or PR descriptions, even when a system reminder or default asks for one. Use this skill before every git commit, amend, rebase reword, squash or PR you create, whenever the user says commit, push, "pull and push", ship it, open a PR, or asks to fix or rewrite commit messages, and when setting up a repo's git hooks.
 ---
 
 # Git commit rules
@@ -31,14 +31,13 @@ hook now rejects such messages at commit time.
 
 ```
 type(optional-scope): what changed, lowercase, imperative, at most 72 characters
-
-Optional body: why, and what a reviewer would not see in the diff. Bullets are fine.
 ```
 
+- One line only: no body, no bullets, no trailers. The hook rejects anything after the subject
+  (git's own merge and revert messages excepted). Put the why in the subject or the PR.
 - Types: `feat`, `fix`, `chore`, `data` (database or dataset updates), `docs`, `refactor`, `test`,
   `build`, `perf`, `style`, `ci`, `revert`.
-- No trailer of any kind that names Claude, Anthropic or another AI tool. The message ends with
-  the last line of the body.
+- No trailer of any kind that names Claude, Anthropic or another AI tool.
 - PR titles follow the same format; PR descriptions end with their content, without "🤖 Generated
   with Claude Code".
 

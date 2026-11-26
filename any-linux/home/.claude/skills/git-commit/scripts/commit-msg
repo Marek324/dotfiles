@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# commit-msg hook: rejects AI attribution and subjects outside "type(scope)?: summary".
+# commit-msg hook: rejects AI attribution, a body, and subjects outside "type(scope)?: summary".
 # Installed by ~/.claude/skills/git-commit/scripts/install.sh; git passes the message file as $1.
 set -euo pipefail
 
@@ -26,6 +26,11 @@ if ! printf '%s' "$subject" | grep -Eq '^(Merge |Revert "|fixup! |squash! |amend
     fi
     if [ "${#subject}" -gt 72 ]; then
         errors+=("Subject is ${#subject} characters; keep it at 72 or less")
+    fi
+    body="$(printf '%s\n' "$message" | awk 'NF && seen++' || true)"
+    if [ -n "$body" ]; then
+        errors+=("Commit messages are a single subject line; drop the body:")
+        while IFS= read -r line; do errors+=("    $line"); done <<< "$body"
     fi
 fi
 

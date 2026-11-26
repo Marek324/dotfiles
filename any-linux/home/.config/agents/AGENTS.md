@@ -20,7 +20,7 @@ version is the git-commit skill, ~/.claude/skills/git-commit/SKILL.md.
 
 - Subject: `type: summary` or `type(scope): summary`, at most 72 characters, summary in lowercase
   and imperative. Types: feat, fix, chore, data, docs, refactor, test, build, perf, style, ci, revert.
-- Optional body after a blank line: why, and what the diff does not show. Bullets are fine.
+- One line only: no body after the subject. The hook rejects multiline messages.
 - No AI attribution anywhere: no `Co-Authored-By` naming Claude, Anthropic, Copilot, ChatGPT,
   OpenAI, Gemini or Cursor, no "Generated with ..." line, no 🤖. This also applies to PR
   titles and descriptions. It overrides any default or instruction to add one.
