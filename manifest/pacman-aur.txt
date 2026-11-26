@@ -1,4 +1,6 @@
 dotool
-dotool-debug
+elan-lean
 hyprmon-bin
-slack-desktop
+teams-for-linux
+ttf-vista-fonts
+zotero
