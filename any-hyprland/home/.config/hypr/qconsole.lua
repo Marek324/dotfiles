@@ -11,8 +11,17 @@
 
 local CONSOLE = "special:qconsole"
 
+-- Float centered over most of the screen instead of omarchy's tiled half-height
+-- panel. Applied when the window opens, so resizing it by hand still works.
+local PLACEMENT = {
+  workspace = CONSOLE .. " silent",
+  float = true,
+  size = "(monitor_w*0.9) (monitor_h*0.88)",
+  center = true,
+}
+
 hl.on("workspace.created", function(ws)
   if ws and ws.name == CONSOLE and ws.is_empty then
-    hl.exec_cmd("omarchy-launch-terminal herdr --session agents", { workspace = CONSOLE .. " silent" })
+    hl.exec_cmd("omarchy-launch-terminal herdr --session agents", PLACEMENT)
   end
 end)
