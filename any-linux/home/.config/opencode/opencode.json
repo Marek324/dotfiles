@@ -53,6 +53,9 @@
         "gpt-oss-120b": {
           "name": "GPT OSS 120B"
         },
+        "inkling-2-mini": {
+          "name": "Inkling 2 Mini"
+        },
         "kimi": {
           "name": "Kimi (alias)"
         },
