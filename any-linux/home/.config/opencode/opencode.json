@@ -35,6 +35,9 @@
         "deepseek-v4.1-flash-thinking": {
           "name": "DeepSeek V4.1 Flash Thinking"
         },
+        "ergo": {
+          "name": "Ergo (alias)"
+        },
         "gemma4": {
           "name": "Gemma 4"
         },
@@ -73,9 +76,6 @@
         },
         "nrp": {
           "name": "NRP (alias)"
-        },
-        "qwen3.5-int4": {
-          "name": "Qwen3.5 Int4"
         },
         "qwen3.8-27b": {
           "name": "Qwen3.8 27B"
