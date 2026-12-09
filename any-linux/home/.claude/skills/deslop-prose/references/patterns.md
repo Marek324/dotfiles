@@ -68,7 +68,7 @@ Keep those that carry information ("linearly", "randomly", "approximately", "onl
 
 ## Formatting
 
-- **English em dashes:** a few are normal. Thin them out when they appear every few sentences, using whatever punctuation suits each one.
+- **Em dashes and semicolons that extend a sentence:** remove all of them. Split the sentence or use a comma or a conjunction, choosing per sentence. List semicolons, ranges and compound names (en dashes) are fine.
 - **Bold lead-ins:** fine in reference material people scan. Elsewhere, use plain bullets or prose.
 - **Bullets and headings:** turn a chain of reasoning chopped into bullets back into prose, and merge headings that cover only a sentence or two.
 - **Emoji and arrows:** remove decorative ones from formal prose. Keep arrows in maths, diagrams and notation.

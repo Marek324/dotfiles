@@ -1,6 +1,6 @@
 ---
 name: deslop-prose
-description: Edit prose so it stops reading like AI output, without changing its meaning or inventing facts. Covers thesis and paper text, abstracts, cover letters, e-mails, blog posts, reports and docs, in English, Czech or Slovak, including LaTeX, Typst and Markdown files. Use when the user asks to deslop or de-AI a text, says it "sounds like AI", "sounds like ChatGPT" or is "too AI", wants it more human or natural, or asks for a check for AI writing patterns. Also use when they ask for new prose that must not sound AI-written. For cleaning code, comments or a diff before a commit use de-slop instead. For a paper's structure or argument use research-paper-writing, and for READMEs use good-readme.
+description: Edit prose so it stops reading like AI output, without changing its meaning or inventing facts. Covers thesis and paper text, abstracts, cover letters, e-mails, blog posts, reports and docs, in English, Czech or Slovak, including LaTeX, Typst and Markdown files. It edits prose only: in files that mix prose and code, such as Jupyter or marimo notebooks, it changes the text and leaves the code alone. Use when the user asks to deslop or de-AI a text, says it "sounds like AI", "sounds like ChatGPT" or is "too AI", wants it more human or natural, or asks for a check for AI writing patterns. Also use when they ask for new prose that must not sound AI-written. For cleaning code, comments or a diff before a commit use de-slop instead. For a paper's structure or argument use research-paper-writing, and for READMEs use good-readme.
 license: MIT (adapted from stephenturner/skills deslop, see LICENSE)
 ---
 
@@ -9,6 +9,13 @@ license: MIT (adapted from stephenturner/skills deslop, see LICENSE)
 AI prose is recognisable because it spends words on sounding important: announcing points, staging contrasts, inflating stakes.
 Removing that usually makes a text shorter and plainer.
 The goal is the author's own voice, not a new style and not a score on an AI detector.
+
+## Prose only
+
+This skill edits prose and nothing else.
+In a file that mixes prose and code (a Jupyter or marimo notebook, Markdown with code blocks, an R Markdown or Quarto document), edit only the prose: Markdown cells and text, not code cells, code comments, identifiers, strings the code relies on, or program output.
+Text that the code generates for a report (an f-string sentence shown in the output) counts as prose, but change only its wording and keep every placeholder and expression exactly as it is.
+For code, comments and diffs use de-slop.
 
 ## Never invent specifics
 
@@ -46,8 +53,15 @@ If the text reports a test, keep the word. If you can't tell, ask.
 4. Change as little as fixes the problem. Leave good sentences alone, including slightly awkward ones that sound like the author.
 5. Compare the result with the original sentence by sentence: same claims, same certainty, same citations, nothing added. For a tracked file, use `git diff --word-diff`.
 
+## Em dashes and semicolons
+
+Don't use an em dash or a semicolon to extend a sentence.
+When a sentence joins two thoughts that way, split it into two sentences, or join the parts with a comma or a conjunction ("and", "but", "so", "because"), whichever reads best in that place.
+This applies to new text as well as edits.
+Semicolons that separate items in a list are fine, and so are dashes in ranges ("pages 10–12") and compound names ("Newton–Raphson"), which are en dashes anyway.
+
 Don't swap one tic for another.
-Replacing every em dash with a colon, or every long sentence with three short ones, is just as mechanical.
+Choose the fix for each sentence separately: replacing every em dash with a colon, or every long sentence with three short ones, is just as mechanical.
 
 ## Academic text
 
@@ -60,7 +74,7 @@ Replacing every em dash with a colon, or every long sentence with three short on
 
 Look for the same habits, not for translations of the English word lists.
 Typical tells are calques from English ("hrá kľúčovú úlohu", "hraje klíčovou roli", "v dnešním rychle se měnícím světě"), long chains of verbal nouns, and empty openers ("je dôležité poznamenať, že", "je důležité zmínit, že").
-Dashes and „ “ quotes are standard typography in both languages, so keep them.
+„ “ quotes are standard typography in both languages, so keep them. Dashes are standard too, but the rule above still holds: don't use a dash to extend a sentence.
 The impersonal form and the authorial plural are normal in theses.
 
 ## What to return
