@@ -66,7 +66,7 @@ const SUP: Record<string, string> = {
   A: 'ᴬ', B: 'ᴮ', D: 'ᴰ', E: 'ᴱ', G: 'ᴳ', H: 'ᴴ', I: 'ᴵ', J: 'ᴶ', K: 'ᴷ',
   L: 'ᴸ', M: 'ᴹ', N: 'ᴺ', O: 'ᴼ', P: 'ᴾ', R: 'ᴿ', T: 'ᵀ', U: 'ᵁ', V: 'ⱽ',
   W: 'ᵂ', 'α': 'ᵅ', 'β': 'ᵝ', 'γ': 'ᵞ', 'δ': 'ᵟ', 'θ': 'ᶿ', 'ϕ': 'ᵠ',
-  'φ': 'ᵠ', 'χ': 'ᵡ', '′': '′', '*': '*', ' ': ' ', '∞': '^∞',
+  'φ': 'ᵠ', 'χ': 'ᵡ', '⊥': 'ᗮ', '′': '′', '*': '*', ' ': ' ', '∞': '^∞',
 }
 
 const SUB: Record<string, string> = {
@@ -90,11 +90,23 @@ const ACCENTS: Record<string, string> = {
   ddot: '̈', underline: '̲',
 }
 
-function toUnicode(src: string): string {
+// Binary operators and relations: LaTeX spaces these itself, so source
+// spaces are dropped and these get one space on each side instead.
+const BINARY = new Set([
+  '=', '+', '−', '×', '÷', '·', '±', '∓', '∩', '∪', '∖', '∧', '∨', '⊕', '⊗', '∘',
+  '<', '>', '≤', '≥', '≠', '≈', '≡', '∼', '≃', '≅', '∝', '≪', '≫', '∣',
+  '∈', '∉', '∋', '⊂', '⊃', '⊆', '⊇', '→', '←', '↔', '⇒', '⇐', '⇔', '⟹', '⟸',
+  '⟺', '↦', '⟶', '⟵', '↪',
+])
+// A sign is unary (no spaces) at the start or after these.
+const OPENERS = /[(\[{⟨,;|‖]$/u
+
+// tight: inside a sub/superscript, where no spacing is added.
+function toUnicode(src: string, tight = false): string {
   let i = 0
 
   // One argument: a braced group, a command, or a single character.
-  const arg = (): string => {
+  const arg = (inner = tight): string => {
     while (src[i] === ' ') i++
     if (src[i] === '{') {
       i++
@@ -106,7 +118,7 @@ function toUnicode(src: string): string {
         else if (src[i] === '}') depth--
         i++
       }
-      return toUnicode(src.slice(start, i - 1))
+      return toUnicode(src.slice(start, i - 1), inner)
     }
     if (src[i] === '\\') return token()
     return src[i++] ?? ''
@@ -129,7 +141,7 @@ function toUnicode(src: string): string {
     if (end < 0) return undefined
     const inner = src.slice(i + 1, end)
     i = end + 1
-    return toUnicode(inner)
+    return toUnicode(inner, true)
   }
   const wrap = (s: string) => ([...s].length > 1 && /[^\w′]/u.test(s) ? `(${s})` : s)
   const script = (s: string, table: Record<string, string>, mark: string) => {
@@ -169,7 +181,7 @@ function toUnicode(src: string): string {
       return [...rawArg()].map(c => CAL[c] ?? c).join('')
     }
     if (['text', 'mathrm', 'textrm', 'mathit', 'mathbf', 'boldsymbol', 'textbf',
-      'textit', 'mathsf', 'mathtt', 'operatorname', 'emph'].includes(name)) {
+      'textit', 'mathsf', 'mathtt', 'operatorname', 'emph', 'boxed'].includes(name)) {
       return name.startsWith('text') || name === 'emph' ? rawArg() : arg()
     }
     if (name in ACCENTS) {
@@ -190,21 +202,37 @@ function toUnicode(src: string): string {
       const x = arg()
       return x === '=' ? '≠' : x === '∈' ? '∉' : `${x}̸`
     }
-    if (FUNCTIONS.has(name)) return name
+    if (FUNCTIONS.has(name)) {
+      while (src[i] === ' ') i++
+      return /[(\[{\\^_]/.test(src[i] ?? '') ? name : `${name} `
+    }
     if (name in SYMBOLS) return SYMBOLS[name] ?? ""
     return `\\${name}`
   }
 
   let out = ''
+  const push = (s: string) => {
+    if (tight || !BINARY.has(s)) {
+      out += s
+      return
+    }
+    const before = out.trimEnd()
+    if ((s === '−' || s === '+' || s === '±' || s === '∓')
+      && (before === '' || OPENERS.test(before) || BINARY.has([...before].at(-1) ?? ''))) {
+      out += s
+      return
+    }
+    out = `${before} ${s} `
+  }
   while (i < src.length) {
     const c = src[i]
-    if (c === '\\') out += token()
+    if (c === '\\') push(token())
     else if (c === '^') {
       i++
-      out += script(arg(), SUP, '^')
+      out += script(arg(true), SUP, '^')
     } else if (c === '_') {
       i++
-      out += script(arg(), SUB, '_')
+      out += script(arg(true), SUB, '_')
     } else if (c === '{' ) {
       out += arg()
     } else if (c === '}') {
@@ -215,21 +243,32 @@ function toUnicode(src: string): string {
     } else if (c === '~') {
       out += ' '
       i++
-    } else if (c === '\n') {
-      out += ' '
+    } else if (c === ' ' || c === '\n' || c === '\t') {
+      // Keep one space between two terms (after a big operator's limits,
+      // "\sum_k x_k"); spaces around operators come from push().
+      while (/\s/.test(src[i] ?? '')) i++
+      const last = [...out].at(-1) ?? ''
+      if (!tight && last !== '' && last !== ' ' && !BINARY.has(last) && !OPENERS.test(last)
+        && /[A-Za-z0-9\\]/.test(src[i] ?? '')) out += ' '
+    } else if (c === ',') {
+      out += tight ? ',' : ', '
       i++
     } else if (c === "'") {
       out += '′'
       i++
     } else if (c === '-') {
-      out += '−'
+      push('−')
       i++
     } else {
-      out += c
+      push(c ?? "")
       i++
     }
   }
-  return out.replace(/ {3,}/g, '  ')
+  return out
+    .replace(/ {3,}/g, '  ')
+    .replace(/ +([)\]},;.])/g, '$1')
+    .replace(/, {2,}/g, ', ')
+    .trim()
 }
 
 // ── Splitting a reply into markdown and display math ──
@@ -311,10 +350,29 @@ function hash(s: string): string {
   return (h >>> 0).toString(16).padStart(8, '0')
 }
 
-const pending = new Set<string>()
+const GUIDE = `# Math rendering
+This terminal renders LaTeX math in your replies (the latex-math mod), so write math as LaTeX instead of plain-text approximations.
+- Display math: $$...$$ (or \\[...\\]) on its own lines. It is typeset by LaTeX with amsmath and amssymb and shown as an image. Use it for matrices, vectors, fractions with long parts, sums or integrals with limits, and every key result.
+- Inline math: $...$ inside a sentence. It is converted to Unicode, so keep it short: symbols, single sub- and superscripts, short fractions. Move anything taller into a display block.
+- Put one formula or one chain of equalities in each display block, and split one wider than about 90 characters of source into several blocks.
+- Use LaTeX commands inside math, not Unicode symbols (\\le, not ≤).
+- Show LaTeX source in a code block only when the user asks for the source.`
+
+// Renders in flight, by cache key, so concurrent draws share one.
+const inflight = new Map<string, Promise<Rendered>>()
+// Finished renders this load, by cache key. $.state can't be written while a
+// ui.render hook is drawing, so the hook reads results from here.
+const results = new Map<string, Rendered>()
 let fg = { hex: 'c0c0c0', at: -Infinity }
 
 export const register: Register = on => {
+  // Tell the model math renders here and how to write it for this mod.
+  on('prompt.compose', async ($, e, next) => {
+    const composed = await next(e)
+    if (!e.surfaces.includes('terminal')) return composed
+    return { sections: [...composed.sections, { id: 'latex-math:guide', text: GUIDE, scope: 'session' as const }] }
+  })
+
   on('ui.render', { component: 'AssistantMessage' }, async ($, e, next) => {
     if (e.surface !== 'terminal') return next(e)
     const text = e.props.text
@@ -336,19 +394,26 @@ export const register: Register = on => {
     }
 
     const cache = await read($, images)
-    const keyOf = (tex: string) => hash(`v3-arev|${fg.hex}|${SCALE}|${CELL_W}x${CELL_H}|${ZOOM}|${tex}`)
+    const keyOf = (tex: string, zoom: number) =>
+      hash(`v5-arev|${fg.hex}|${SCALE}|${CELL_W}x${CELL_H}|${zoom}|${tex}`)
+    // Width a formula may take: the transcript indents replies and this mod
+    // adds a margin, and an image wider than the row wraps and breaks.
+    const room = Math.max(20, (e.viewport?.columns ?? 80) - 8)
 
-    for (const p of pieces) {
-      if (p.kind !== 'math') continue
-      const key = keyOf(p.tex)
-      if (key in cache || pending.has(key)) continue
-      pending.add(key)
-      void (async () => {
+    // Render one formula at one zoom, from the session cache, or by running
+    // render.sh (about 0.4 s, cached on disk after that).
+    const render = (tex: string, zoom: number): Promise<Rendered> => {
+      const key = keyOf(tex, zoom)
+      const known = results.get(key) ?? cache[key]
+      if (known) return Promise.resolve(known)
+      const running = inflight.get(key)
+      if (running) return running
+      const job = (async (): Promise<Rendered> => {
         let result: Rendered = { ok: false }
         try {
           const r = await $.process.run(
-            [script, key, fg.hex, String(SCALE), String(CELL_W), String(CELL_H), String(ZOOM)],
-            { stdin: p.tex, timeoutMs: 20000 },
+            [script, key, fg.hex, String(SCALE), String(CELL_W), String(CELL_H), String(zoom)],
+            { stdin: tex, timeoutMs: 20000 },
           )
           const [cols, rows, path] = r.stdout.trim().split(' ')
           if (r.exitCode === 0 && path) {
@@ -358,18 +423,50 @@ export const register: Register = on => {
         } catch {
           // Leave result as a failure: the Unicode version is drawn.
         }
-        pending.delete(key)
-        await update($, images, all => ({ ...all, [key]: result }))
+        results.set(key, result)
+        inflight.delete(key)
+        // Redraws the reply when its hook stopped waiting (past 3 s). While a
+        // hook is still drawing, the write is refused, and that hook draws the
+        // result itself.
+        try {
+          await update($, images, all => ({ ...all, [key]: result }))
+        } catch {
+          // Refused during a draw: nothing to redraw.
+        }
+        return result
       })()
+      inflight.set(key, job)
+      return job
     }
 
+    // The image for a formula: full size if it fits, else re-rendered at a
+    // smaller zoom that does, else undefined for the Unicode version.
+    const fitted = async (tex: string): Promise<Rendered | undefined> => {
+      const full = await render(tex, ZOOM)
+      if (!full.ok) return undefined
+      if (full.columns <= room) return full
+      const zoom = Math.floor((ZOOM * (room - 1)) / full.columns)
+      if (zoom < 80) return undefined
+      const small = await render(tex, zoom)
+      return small.ok && small.columns <= room ? small : undefined
+    }
+
+    // Wait for the images before drawing, so the reply is drawn at its final
+    // height once; growing it later leaves old rows behind on the main screen.
+    // Past 3 s draw Unicode, and the finished render redraws it (state write).
+    const maths = pieces.flatMap(p => (p.kind === 'math' ? [p.tex] : []))
+    const ready = new Map<string, Rendered | undefined>()
+    await Promise.race([
+      Promise.all(maths.map(async tex => ready.set(tex, await fitted(tex)))),
+      $.clock.sleep(3000),
+    ])
+
     const { Box, Markdown, Image, Text } = $.ui.resolve(e)
-    const room = Math.max(10, (e.viewport?.columns ?? 80) - 4)
 
     const drawMath = (tex: string, n: number) => {
       const alt = toUnicode(tex)
-      const img = cache[keyOf(tex)]
-      if (img?.ok && img.columns <= room) {
+      const img = ready.get(tex)
+      if (img?.ok) {
         return (
           <Box key={`m${n}`} marginLeft={2} marginTop={1}>
             <Image source={{ png: img.png }} columns={img.columns} rows={img.rows} alt={alt} />

@@ -14,9 +14,17 @@ dir=${XDG_CACHE_HOME:-$HOME/.cache}/claude-latex-math/$key
 if [[ -s $dir/size && -s $dir/eq.png ]]; then echo "$(cat "$dir/size") $dir/eq.png"; exit 0; fi
 mkdir -p "$dir"; cd "$dir"
 { printf '%s\n' '\documentclass[preview,border=1pt]{standalone}' \
-    '\usepackage{amsmath,amssymb}' "${LATEX_MATH_FONT-\\usepackage{arev}}" '\begin{document}' \
-    '$\displaystyle'
-  cat; printf ' $\n\\end{document}\n'; } > eq.tex
+    '\usepackage{amsmath,amssymb}' "${LATEX_MATH_FONT-\\usepackage{arev}}" \
+    '\DeclareUnicodeCharacter{2713}{\checkmark}' '\DeclareUnicodeCharacter{2717}{\times}' \
+    '\DeclareUnicodeCharacter{2192}{\to}' '\DeclareUnicodeCharacter{21D2}{\Rightarrow}' \
+    '\DeclareUnicodeCharacter{21D4}{\Leftrightarrow}' '\DeclareUnicodeCharacter{2264}{\le}' \
+    '\DeclareUnicodeCharacter{2265}{\ge}' '\DeclareUnicodeCharacter{2260}{\ne}' \
+    '\DeclareUnicodeCharacter{2208}{\in}' '\DeclareUnicodeCharacter{00D7}{\times}' \
+    '\DeclareUnicodeCharacter{2212}{-}' '\DeclareUnicodeCharacter{2026}{\ldots}' \
+    '\DeclareUnicodeCharacter{22C5}{\cdot}' '\DeclareUnicodeCharacter{221E}{\infty}' \
+    '\begin{document}' \
+    '\hbox{$\displaystyle'
+  cat; printf ' $}\n\\end{document}\n'; } > eq.tex
 latex -interaction=nonstopmode -halt-on-error eq.tex >/dev/null
 dvipng -q -T tight -bg White -fg Black -D $((4 * 96 * s * zoom / 100)) -o big.png eq.dvi >/dev/null
 magick big.png -filter Lanczos -resize 25% raw.png

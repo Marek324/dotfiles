@@ -6,6 +6,9 @@ Claude Code mod: math in replies is readable in the terminal.
 - Display `$$...$$` / `\[...\]` is rendered with LaTeX (arev font, theme
   foreground colour, 1.8x text size) and drawn as an image; Unicode where
   images can't show. Cache: `~/.cache/claude-latex-math/`.
+- Adds a "Math rendering" section to the system prompt, so sessions write
+  math as LaTeX in the shapes above without being asked.
+- Wide formulas are re-rendered smaller to fit the pane (down to 80%).
 
 Needs `latex`, `dvipng`, `magick`, a kitty-graphics terminal (Ghostty), and
 inside herdr `[experimental] kitty_graphics = true` plus
