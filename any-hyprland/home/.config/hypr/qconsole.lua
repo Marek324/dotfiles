@@ -1,6 +1,6 @@
 -- The Quake console (SUPER + grave) opens the "agents" herdr session, the
 -- persistent agent workspace, instead of omarchy's default agent. SUPER + RETURN
--- attaches the default herdr session (alacritty runs herdr as its shell), so
+-- attaches the default herdr session (ghostty runs herdr as its command), so
 -- agentic work lives in the console and normal work in windows. SUPER + ALT +
 -- RETURN is a plain zsh terminal.
 --

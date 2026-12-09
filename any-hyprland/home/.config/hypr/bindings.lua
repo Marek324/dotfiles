@@ -32,10 +32,10 @@ o.bind("SUPER + ALT + L", "Toggle workspace layout", "omarchy-hyprland-workspace
 -- ─────────────────────────────────────────────────────────────────────────
 hl.unbind("SUPER + ALT + RETURN") -- was: Tmux
 o.bind("SUPER + ALT + RETURN", "Terminal (no herdr)",
-  o.launch('alacritty --working-directory "$(omarchy-cmd-terminal-cwd)" -e /usr/bin/zsh'))
+  o.launch('ghostty --working-directory="$(omarchy-cmd-terminal-cwd)" -e /usr/bin/zsh'))
 o.bind("SUPER + SHIFT + ALT + RETURN", "Terminal (tmux)", { omarchy = "terminal-tmux" })
 
--- SUPER+RETURN already attaches the default herdr session (alacritty's shell),
+-- SUPER+RETURN already attaches the default herdr session (ghostty's command),
 -- so Omarchy's Herdr bind is free: open the "agents" session, the one the
 -- Quake console shows (see qconsole.lua), in a regular full-size window.
 o.rebind("SUPER + CTRL + RETURN", "Herdr agents", "omarchy-launch-terminal herdr --session agents")
