@@ -285,3 +285,7 @@ enabled = false
 # system = desktop notifications, so an agent finishing in the hidden Quake
 # console still pings (herdr = in-app toasts only; also terminal, off)
 delivery = "system"
+
+[experimental]
+# Pass kitty graphics (images) from panes to the terminal; needs kitty/Ghostty.
+kitty_graphics = true
