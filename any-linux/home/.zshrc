@@ -146,3 +146,11 @@ if [[ -o interactive && -n $HERDR_PANE_ID && -z $CC_LAZY_DONE ]] && (( $+command
   export CC_LAZY_DONE=1
   cc-lazy
 fi
+
+# Claude Code: the latex-math mod (math in replies as Unicode / images), and
+# images inside herdr, which reports itself as libghostty so Claude Code would
+# otherwise not draw them. Not in a bare Alacritty window, which has no images.
+export CLAUDE_CODE_PLUGIN_DIRS="$HOME/.claude/mods/latex-math"
+if [[ -z $ALACRITTY_WINDOW_ID || $TERM_PROGRAM == herdr ]]; then
+  export CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1
+fi
