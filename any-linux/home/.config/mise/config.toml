@@ -1,5 +1,6 @@
 [tools]
 herdr = "latest"
+node = "26.13.1"
 opam = { version = "latest", asset_pattern = "opam-*-{gnu_arch}-{os}" }
 
 [settings]
