@@ -4,10 +4,11 @@
 -- agentic work lives in the console and normal work in windows. SUPER + ALT +
 -- RETURN is a plain zsh terminal.
 --
--- Omarchy seeds the console with `omarchy-agent` when it is created empty
--- (default/hypr/qconsole.lua). That does nothing while no default agent is
--- set (~/.config/omarchy/defaults/agent absent), so herdr is the only thing
--- that opens. The exec has to pin the workspace itself, as omarchy's does.
+-- Omarchy seeds the console with `omarchy-agent --pick` when it is created
+-- empty (default/hypr/qconsole.lua), which opens the agents dropdown while no
+-- default agent is set. hyprland.lua loads that module without its seeding
+-- handler, so herdr is the only thing that opens. The exec has to pin the
+-- workspace itself, as omarchy's does.
 
 local CONSOLE = "special:qconsole"
 

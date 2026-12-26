@@ -14,6 +14,25 @@ dofile((os.getenv("OMARCHY_PATH") or "/usr/share/omarchy") .. "/default/hypr/boo
 -- keeping core window-manager bindings:
 -- omarchy_preinstalled_bindings = false
 
+-- Omarchy's console module seeds a new, empty console with `omarchy-agent
+-- --pick`, which opens the agents dropdown while no default agent is set. The
+-- console runs herdr instead (hypr/qconsole.lua), so load that module with its
+-- workspace.created handler dropped; the dimming, gaps and slide stay.
+package.preload["default.hypr.qconsole"] = function()
+  local on = hl.on
+  hl.on = function(event, fn)
+    if event ~= "workspace.created" then
+      return on(event, fn)
+    end
+  end
+  local ok, err = pcall(dofile, (os.getenv("OMARCHY_PATH") or "/usr/share/omarchy") .. "/default/hypr/qconsole.lua")
+  hl.on = on
+  if not ok then
+    error(err)
+  end
+  return true
+end
+
 -- Load Omarchy defaults.
 require("default.hypr.omarchy")
 
@@ -43,6 +62,7 @@ require("hypr.bindings")
 require("hypr.workspaces")
 require("hypr.qconsole")
 require("hypr.looknfeel")
+require("hypr.titlebars")
 require("hypr.autostart")
 
 -- Toggle config flags dynamically.
