@@ -93,6 +93,11 @@ o.bind("SUPER + ALT + R", "Resources dropdown", "omarchy-shell shell toggle mare
 -- Takes over omarchy's "Move window to scratchpad" (SUPER+ALT+S).
 o.rebind("SUPER + ALT + S", "Spotify dropdown", "omarchy-shell shell toggle marek.spotify")
 
+-- Hide or show Omarchy's floating-window title bar for the focused app
+-- (no-titlebar.list, read by titlebars.lua). A key, not a bar button, so it
+-- also brings the bar back once it is hidden.
+o.bind("SUPER + ALT + T", "Toggle title bar for this app", "hypr-titlebar-toggle")
+
 -- ─────────────────────────────────────────────────────────────────────────
 -- Resize submap: SUPER+R, then H/J/K/L to resize; Esc/Enter to exit.
 -- ─────────────────────────────────────────────────────────────────────────

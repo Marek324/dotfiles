@@ -1,0 +1,4 @@
+# Apps that draw their own title bar, so Omarchy's (on floating windows) would
+# be a second one. One window class per line. SUPER+ALT+T toggles the focused
+# app here (hypr-titlebar-toggle); hypr/titlebars.lua reads the list.
+discord

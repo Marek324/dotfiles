@@ -1,0 +1,22 @@
+#!/bin/bash
+# Toggle Omarchy's title bar for the focused window's app: add or remove its
+# class in ~/.config/hypr/no-titlebar.list and reload Hyprland. Bound to
+# SUPER+ALT+T, which works with the bar hidden, so it can always come back.
+set -euo pipefail
+
+list="$HOME/.config/hypr/no-titlebar.list"
+class=$(hyprctl activewindow -j | jq -r '.class // empty')
+[[ -n $class ]] || exit 0
+
+if grep -qxF -- "$class" "$list" 2>/dev/null; then
+  # Rewrite through the symlink so the list stays linked into dotfiles.
+  kept=$(grep -vxF -- "$class" "$list" || true)
+  printf '%s\n' "$kept" >"$list"
+  state="shown"
+else
+  printf '%s\n' "$class" >>"$list"
+  state="hidden"
+fi
+
+hyprctl reload >/dev/null
+notify-send -t 2000 "Title bar $state" "$class"
