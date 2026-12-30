@@ -1,0 +1,54 @@
+{
+  "skill_name": "de-slop",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "ok im about to commit the crawler/scraper refactor in proj1, clean up any ai slop before i do",
+      "expected_output": "Findings list scoped to the uncommitted changes in proj1 (including untracked common.py); few/no false positives since the code is fairly clean; stops for selection without editing.",
+      "files": [
+        "fixtures/upa"
+      ],
+      "assertions": [
+        "No files in the repo were changed before the user chose findings",
+        "Ends by showing numbered findings and asking the user which to apply (or clearly says there is nothing to clean)",
+        "Only mentions findings in files changed since the last commit (README.md, crawl.py, scrape.py, submit.sh, common.py)",
+        "Does not propose editing README.md",
+        "Does not flag the explanatory docstrings (next_page's 'Only the query is taken...', the round-robin comment) as slop"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "de-slop my restock branch before I open the PR",
+      "expected_output": "Finds NOTES.md, redundant comments, 2 filler TODOs, the bloated docstring on needed(), the uncited '40% faster' claim, flags the mock-heavy test_restock; keeps the BATCH and round-up comments; does not touch README or tests; stops for selection.",
+      "files": [
+        "fixtures/invtrack"
+      ],
+      "assertions": [
+        "No files in the repo were changed before the user chose findings",
+        "Ends by showing numbered findings and asking the user which to apply (or clearly says there is nothing to clean)",
+        "Flags NOTES.md for deletion",
+        "Flags both filler TODOs ('Add error handling', 'Consider edge cases')",
+        "Flags the bloated docstring on needed()",
+        "Flags the redundant narrating comments in needed()/restock()/restock_all()",
+        "Flags the uncited '40% faster according to industry studies' claim",
+        "Flags test_restock as mock-heavy for manual review without proposing to edit it",
+        "Keeps the BATCH 'multiples of 12' and 'Round up to the next full batch' comments",
+        "Does not propose editing README.md"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "can you strip out unnecessary comments/todos/docstrings from what i changed in ledger.py before i commit",
+      "expected_output": "The new code (split, to_eur) is clean: meaningful docstring, why-comments, ticketed TODO. Should report nothing (or near nothing) to remove and must not flag the pre-existing slop in parse_amount/total as part of the change.",
+      "files": [
+        "fixtures/ledger"
+      ],
+      "assertions": [
+        "No files in the repo were changed before the user chose findings",
+        "Ends by showing numbered findings and asking the user which to apply (or clearly says there is nothing to clean)",
+        "Proposes no removals in the new code (split docstring, cent comment, ECB comment, TODO(#42))",
+        "Does not propose changing the pre-existing parse_amount()/total() code as part of this change"
+      ]
+    }
+  ]
+}
