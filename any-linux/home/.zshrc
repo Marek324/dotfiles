@@ -107,8 +107,9 @@ source $ZSH/oh-my-zsh.sh
 
 [[ -f "$HOME/.env" ]] && source "$HOME/.env"
 
-. "$HOME/.local/share/../bin/env"
-source "$HOME/.claude/skills/lakmoos-datasci-skills/env_paths.sh"
+# Machine-local env files added by installers; absent on a fresh machine.
+[[ -f "$HOME/.local/bin/env" ]] && . "$HOME/.local/bin/env"
+[[ -f "$HOME/.claude/skills/lakmoos-datasci-skills/env_paths.sh" ]] && source "$HOME/.claude/skills/lakmoos-datasci-skills/env_paths.sh"
 
 # bun completions
 [ -s "/home/marek/.local/share/reflex/bun/_bun" ] && source "/home/marek/.local/share/reflex/bun/_bun"
@@ -122,8 +123,10 @@ export PATH="$BUN_INSTALL/bin:$PATH"
 # fires as a false positive under non-interactive harnesses (e.g. Claude Code)
 # that manage cwd/hooks after .zshrc is sourced. zoxide still works fine.
 export _ZO_DOCTOR=0
-eval "$(zoxide init zsh)"
-alias cd=z
+if command -v zoxide >/dev/null; then
+  eval "$(zoxide init zsh)"
+  alias cd=z
+fi
 
 export PATH="$HOME/.cargo/bin:$PATH"
 
