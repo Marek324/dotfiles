@@ -81,6 +81,13 @@ else skip "tldr"; fi
 # Rewriting it with rolling mirrors pulls packages ahead of omarchy and
 # breaks exact-version pins (e.g. omarchy-hyprland-titlebars on hyprland).
 
+# Record what's installed now (packages, uv/pipx/cargo tools, theme, font),
+# so manifest/restore.sh can rebuild this machine. Shows up as drift below.
+if [[ -x "$DOTFILES_DIR/manifest/update-manifest.sh" ]]; then
+  step "manifests: packages, tools, theme"
+  "$DOTFILES_DIR/manifest/update-manifest.sh" >/dev/null && echo "refreshed" || echo "update-manifest.sh failed (continuing)"
+fi
+
 # 4. Final dotfiles re-sync (absorbs anything the steps above de-linked),
 #    then show the drift to review and commit.
 if [[ -x "$DOTFILES_DIR/verify.sh" ]]; then

@@ -1,0 +1,3 @@
+gdown
+prime
+zotero-mcp-server[semantic,pdf]

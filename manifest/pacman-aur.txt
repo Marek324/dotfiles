@@ -2,5 +2,5 @@ dotool
 elan-lean
 hyprmon-bin
 teams-for-linux
+teams-for-linux-debug
 ttf-vista-fonts
-zotero
