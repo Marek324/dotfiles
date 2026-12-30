@@ -1,13 +1,16 @@
 # dotfiles
 
 Personal config + reproducibility manifest. One repo, three layered
-profiles: `any-linux`, `any-hyprland` (= `any-linux` + Hyprland stack),
-`omarchy` (= `any-hyprland` + omarchy distro extras).
+profiles: `any-linux`, `any-hyprland` (= `any-linux` + Hyprland tools that
+work on any distro), `omarchy` (= `any-hyprland` + everything built on
+omarchy, including the Hyprland config itself).
 
 > [!WARNING]
-> **Not tested as a template.** This repo runs on the author's omarchy
-> machine and nowhere else — forking should work but has never been
-> validated on a fresh box, by anyone. Expect rough edges.
+> **Lightly tested as a template.** It runs daily on the author's omarchy
+> machine. On 2026-12-30 fresh clones were tested in Ubuntu 24.04,
+> Fedora 45 and Arch VMs (see `docs/testing.md`; rerun with `test/run.sh`): `setup.sh` links
+> cleanly, zsh starts and a rerun changes nothing. Desktop sessions were
+> not tested. Expect rough edges.
 >
 > Most user-facing configs live under
 > [`any-linux/home/.config/`](any-linux/home/.config); the
@@ -20,11 +23,13 @@ profiles: `any-linux`, `any-hyprland` (= `any-linux` + Hyprland stack),
 dotfiles/
 ├── any-linux/      universal: shells, editors, terminals, TUI tools, fonts
 │   └── home/       mirror of $HOME — every file here is symlinked back
-├── any-hyprland/   Hyprland-stack WM configs
-│   └── home/.config/{hypr,waybar,walker,mako,swayosd,...}
-├── omarchy/        omarchy-distro-specific extras
-│   └── home/.config/omarchy/
-├── manifest/       pacman package lists + restore.sh / update-manifest.sh
+├── any-hyprland/   Hyprland tools that work without omarchy
+│   └── home/.config/{hypr/hyprsunset.conf,hypr/xdph.conf,hyprmon,...}
+├── omarchy/        everything built on omarchy, incl. the Hyprland config
+│   └── home/.config/{hypr/*.lua,omarchy,...}
+├── manifest/       package, tool and theme lists + restore.sh / update-manifest.sh
+├── system/         files outside $HOME (incl. per-machine fixes) + groups, copied by restore.sh
+├── test/           fresh-system tests of the profiles (docs/testing.md)
 ├── setup.sh        idempotent symlinker, takes a profile arg
 ├── SECRETS.md      checklist of secret files to restore manually
 └── CLAUDE.md       agent instructions for this repo
@@ -60,14 +65,31 @@ Both are plain tracked files: edit and commit them like anything else.
 
 ## Bootstrap on a fresh machine
 
+On a fresh omarchy install:
+
 ```sh
+# 1. Git access: restore ~/.ssh from your backup (see SECRETS.md), or clone
+#    over https and switch the remote to ssh later.
 git clone git@github.com:Marek324/dotfiles.git ~/dotfiles
+
+# 2. Link the configs (omarchy's own defaults get backed up as *.pre-dotfiles.*).
 ~/dotfiles/setup.sh omarchy        # or hyprland, or any-linux
-~/dotfiles/manifest/restore.sh     # reinstall pacman + AUR packages
-# manually restore everything in SECRETS.md
-exec zsh                            # pick up the new shell setup
+
+# 3. Rebuild the rest: pacman + AUR packages, system/ files and groups (sudo),
+#    zsh as login shell, mise, uv/pipx/cargo tools, the repo's systemd user
+#    timers, GNOME settings, omarchy settings, git themes, theme and font.
+~/dotfiles/manifest/restore.sh
+
+# 4. Secrets: copy each ~/.*.example to its real name and fill it in.
+#    SECRETS.md lists them, plus the app logins to redo.
+
+# 5. Log out and back in (new login shell, theme, Hyprland config).
 ```
 
+`update-all` keeps the manifests current (packages, tools, settings, theme), so the
+repo always describes the machine as of the last update. Not restored, by
+design: personal data (`~/prog`, notes, downloads), app data and logins,
+and anything `cargo-tools.txt` lists as installed from a local path.
 
 ## Day-to-day
 
