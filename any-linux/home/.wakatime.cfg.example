@@ -1,0 +1,8 @@
+# ~/.wakatime.cfg: copy, fill in the key (from your WakaTime settings page).
+[settings]
+api_key = YOUR_API_KEY
+# api_url = https://api.wakatime.com/api/v1
+debug = false
+hidefilenames = false
+status_bar_enabled = true
+ignore =

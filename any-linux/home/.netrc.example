@@ -1,0 +1,5 @@
+# ~/.netrc: credentials for tools that read it (curl -n, git over https, ...).
+# Copy to ~/.netrc, fill in, then: chmod 600 ~/.netrc
+machine example.com
+  login YOUR_LOGIN
+  password YOUR_TOKEN
