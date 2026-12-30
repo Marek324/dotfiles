@@ -2,6 +2,12 @@
 -- the same way Omarchy skips it for Chromium browsers. SUPER+ALT+T edits the
 -- list and reloads (~/.local/bin/hypr-titlebar-toggle).
 
+-- The rule only exists while Omarchy's titlebar plugin is loaded: not without
+-- it, and not under `Hyprland --verify-config`, which loads no plugins.
+if not (hl.plugin and hl.plugin.hyprbars) then
+  return
+end
+
 local file = io.open(os.getenv("HOME") .. "/.config/hypr/no-titlebar.list", "r")
 if not file then
   return
