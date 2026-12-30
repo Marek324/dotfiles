@@ -1,5 +1,6 @@
 {
   "bar": {
+    "background": "none",
     "layout": {
       "center": [
         {
@@ -96,10 +97,17 @@
         }
       ]
     },
-    "position": "top",
-    "transparent": false
+    "position": "top"
   },
   "dock": {
+    "pinned": [
+      "folio",
+      "omarchy-browser",
+      "omarchy-terminal",
+      "omarchy-agent",
+      "omacalc",
+      "omawrite"
+    ],
     "visibility": "hidden"
   },
   "idle": {
