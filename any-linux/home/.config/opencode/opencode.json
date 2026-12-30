@@ -47,11 +47,11 @@
         "glm-5": {
           "name": "GLM 5"
         },
-        "glm-5.3": {
-          "name": "GLM 5.3"
-        },
         "glm-5.3-flash": {
           "name": "GLM 5.3 Flash"
+        },
+        "glm-5.4": {
+          "name": "GLM 5.4"
         },
         "gpt-oss-120b": {
           "name": "GPT OSS 120B"
@@ -71,17 +71,17 @@
         "mini": {
           "name": "Mini (alias)"
         },
-        "mistral-medium-3.5": {
-          "name": "Mistral Medium 3.5"
+        "nemochonk-flash": {
+          "name": "Nemochonk Flash (alias)"
         },
         "nrp": {
           "name": "NRP (alias)"
         },
-        "qwen3.8-27b": {
-          "name": "Qwen3.8 27B"
-        },
         "qwen3.8-flash-next": {
           "name": "Qwen3.8 Flash Next"
+        },
+        "qwen4.0-35b": {
+          "name": "Qwen4.0 35B"
         },
         "thinker": {
           "name": "Thinker (alias)"
