@@ -11,6 +11,15 @@
 
 set -uo pipefail   # NOT -e: we never want to fail an omarchy update
 
+# omarchy-update already trims the pacman cache to 2 versions per package; also
+# drop packages that are no longer installed. Done here because the update's
+# sudo authorization is still valid; -n so it can never prompt.
+if command -v paccache >/dev/null 2>&1; then
+  echo
+  echo "-> pacman cache: drop uninstalled packages"
+  sudo -n paccache -ruk0 || echo "paccache failed (continuing)"
+fi
+
 DOTFILES_DIR="${DOTFILES_DIR:-$HOME/dotfiles}"
 
 if [[ ! -x "$DOTFILES_DIR/verify.sh" ]]; then

@@ -40,16 +40,10 @@ if ! awk -F'[][]' -v ts="$RUN_STARTED" \
   warn "system packages did NOT sync — updater aborted early; run omarchy-update alone to see why"
 fi
 
-# Pacman never prunes /var/cache/pacman/pkg. Keep the installed version and
-# the one before it, so a broken update can be rolled back offline, and drop
-# packages that are no longer installed.
-if command -v paccache >/dev/null 2>&1; then
-  step "pacman cache: keep 2 versions, drop uninstalled"
-  sudo paccache -rk2 || echo "paccache failed (continuing)"
-  sudo paccache -ruk0 || echo "paccache failed (continuing)"
-else
-  skip "paccache (install pacman-contrib for this)"
-fi
+# No sudo from here on: omarchy-update runs in its own pty (via `script`), so
+# its cached sudo password doesn't carry over and any sudo here would prompt
+# again. Privileged extras go in the omarchy post-update hook instead (that's
+# where the pacman cache of uninstalled packages is pruned).
 
 # 2. Neovim plugins — updates ~/.config/nvim/lazy-lock.json (tracked).
 if command -v nvim >/dev/null 2>&1; then
@@ -99,7 +93,7 @@ step "dotfiles drift to review (commit when happy)"
 if git -C "$DOTFILES_DIR" rev-parse --git-dir >/dev/null 2>&1; then
   git -C "$DOTFILES_DIR" status --short
   echo
-  git -C "$DOTFILES_DIR" diff --stat
+  git -C "$DOTFILES_DIR" --no-pager diff --stat
   printf '\nReview & commit:  cd %s && git diff && git commit -a\n' "$DOTFILES_DIR"
 else
   echo "warning: $DOTFILES_DIR is not a git repo" >&2
