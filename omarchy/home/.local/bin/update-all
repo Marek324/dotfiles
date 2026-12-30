@@ -40,6 +40,17 @@ if ! awk -F'[][]' -v ts="$RUN_STARTED" \
   warn "system packages did NOT sync — updater aborted early; run omarchy-update alone to see why"
 fi
 
+# Pacman never prunes /var/cache/pacman/pkg. Keep the installed version and
+# the one before it, so a broken update can be rolled back offline, and drop
+# packages that are no longer installed.
+if command -v paccache >/dev/null 2>&1; then
+  step "pacman cache: keep 2 versions, drop uninstalled"
+  sudo paccache -rk2 || echo "paccache failed (continuing)"
+  sudo paccache -ruk0 || echo "paccache failed (continuing)"
+else
+  skip "paccache (install pacman-contrib for this)"
+fi
+
 # 2. Neovim plugins — updates ~/.config/nvim/lazy-lock.json (tracked).
 if command -v nvim >/dev/null 2>&1; then
   step "nvim: Lazy sync"
